@@ -22,6 +22,7 @@
           </div>
           <p>{{ notification.message }}</p>
         </div>
+        <button type="button" (click)="hideNotification(notification, $event)">Delete</button>
       </article>
     </div>
   </div>

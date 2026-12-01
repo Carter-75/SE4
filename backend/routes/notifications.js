@@ -26,7 +26,10 @@ function formatAppointmentTime(date) {
 router.get('/', requireLogin, async (req, res, next) => {
   try {
     const notifications = await Notification.find({
-      $or: [{ user: req.user._id }, { provider: req.user._id }]
+      $or: [
+        { user: req.user._id, isDisplayedToUser: { $ne: false } },
+        { provider: req.user._id, isDisplayedToProvider: { $ne: false } }
+      ]
     })
       .populate('appointment', 'title startTime endTime status')
       .sort({ timeSent: -1 })
@@ -71,6 +74,35 @@ router.post('/:id/read', requireLogin, async (req, res, next) => {
     await notification.save();
 
     res.json(notification);
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.post('/:id/hide', requireLogin, async (req, res, next) => {
+  try {
+    const notification = await Notification.findOne({
+      _id: req.params.id,
+      $or: [{ user: req.user._id }, { provider: req.user._id }]
+    });
+
+    if (!notification) {
+      return res.status(404).json({
+        message: 'Notification not found.'
+      });
+    }
+
+    if (notification.user && notification.user.equals(req.user._id)) {
+      notification.isDisplayedToUser = false;
+    }
+
+    if (notification.provider && notification.provider.equals(req.user._id)) {
+      notification.isDisplayedToProvider = false;
+    }
+
+    await notification.save();
+
+    res.json({ message: 'Notification deleted.' });
   } catch (error) {
     next(error);
   }

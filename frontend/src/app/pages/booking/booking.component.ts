@@ -6,6 +6,8 @@ import { BackButtonComponent } from '../../components/back-button/back-button.co
 
 interface AppointmentSlot {
   _id: string;
+  title?: string;
+  description?: string;
   startTime: string;
   endTime: string;
   category: string;

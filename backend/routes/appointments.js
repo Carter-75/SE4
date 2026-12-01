@@ -118,7 +118,8 @@ router.post(
         appointmentTitle,
         date,
         startTime,
-        endTime
+        endTime,
+        description
       } = req.body;
 
       if (
@@ -186,7 +187,8 @@ router.post(
         user: null,
         startTime: start,
         endTime: end,
-        category
+        category,
+        description: typeof description === 'string' ? description.trim() : ''
       });
 
       res.status(201).json({

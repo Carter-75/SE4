@@ -99,6 +99,8 @@
           {{ formatTime(slot.startTime) }}
           to
           {{ formatTime(slot.endTime) }}
+          <span *ngIf="slot.title"><br>{{ slot.title }}</span>
+          <span *ngIf="slot.description"><br>{{ slot.description }}</span>
         </span>
       </label>
 

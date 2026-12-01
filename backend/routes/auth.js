@@ -242,4 +242,155 @@ router.post('/logout', (req, res, next) => {
   });
 });
 
+router.post('/service-types', async (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    const user = req.user;
+
+    if (user.type !== 'provider') {
+      return res.status(403).json({
+        message: 'Only service providers can add service types.'
+      });
+    }
+
+    const serviceType = typeof req.body.serviceType === 'string'
+      ? req.body.serviceType.trim().toLowerCase()
+      : '';
+
+    if (!['beauty', 'fitness', 'medical'].includes(serviceType)) {
+      return res.status(400).json({
+        message: 'Invalid service type.'
+      });
+    }
+
+    const currentTypes = Array.isArray(user.serviceType) ? user.serviceType : [];
+
+    if (
+      currentTypes.some(
+        (type) => typeof type === 'string' && type.toLowerCase() === serviceType
+      )
+    ) {
+      return res.status(409).json({
+        message: 'You already offer this service type.'
+      });
+    }
+
+    const updatedTypes = [...currentTypes, serviceType];
+
+    await User.updateOne(
+      { _id: user._id },
+      { $set: { serviceType: updatedTypes } },
+      { runValidators: true }
+    );
+
+    return res.json({
+      message: 'Service type added.',
+      serviceType: updatedTypes
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: 'Could not add service type.'
+    });
+  }
+});
+
+router.post('/edit-account', async (req, res) => {
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({
+      message: 'Not authenticated'
+    });
+  }
+
+  try {
+    const user = req.user;
+    const { firstN, lastN, dob, qualifications } = req.body;
+    const updates = {};
+
+    if (firstN !== undefined) {
+      if (typeof firstN !== 'string' || !firstN.trim()) {
+        return res.status(400).json({
+          message: 'First name cannot be empty.'
+        });
+      }
+
+      updates.firstN = firstN.trim();
+    }
+
+    if (lastN !== undefined) {
+      if (typeof lastN !== 'string' || !lastN.trim()) {
+        return res.status(400).json({
+          message: 'Last name cannot be empty.'
+        });
+      }
+
+      updates.lastN = lastN.trim();
+    }
+
+    if (dob !== undefined) {
+      if (typeof dob !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dob)) {
+        return res.status(400).json({
+          message: 'Please provide a valid date of birth that is not in the future.'
+        });
+      }
+
+      const [year, month, day] = dob.split('-').map(Number);
+      const dobDate = new Date(Date.UTC(year, month - 1, day));
+
+      const today = new Date();
+      today.setUTCHours(0, 0, 0, 0);
+
+      if (
+        dobDate.getUTCFullYear() !== year ||
+        dobDate.getUTCMonth() !== month - 1 ||
+        dobDate.getUTCDate() !== day ||
+        dobDate > today
+      ) {
+        return res.status(400).json({
+          message: 'Please provide a valid date of birth that is not in the future.'
+        });
+      }
+
+      updates.dob = dobDate;
+    }
+
+    if (qualifications !== undefined && user.type === 'provider') {
+      if (typeof qualifications !== 'string' || !qualifications.trim()) {
+        return res.status(400).json({
+          message: 'Qualifications cannot be empty.'
+        });
+      }
+
+      updates.qualifications = qualifications.trim();
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        message: 'No account information was provided.'
+      });
+    }
+
+    await User.updateOne(
+      { _id: user._id },
+      { $set: updates },
+      { runValidators: true }
+    );
+
+    const updatedUser = await User.findById(user._id);
+
+    return res.json({
+      message: 'Account updated.',
+      user: publicUser(updatedUser)
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: 'Could not update account.'
+    });
+  }
+});
+
 module.exports = router;

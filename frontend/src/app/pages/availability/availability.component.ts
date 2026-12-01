@@ -16,7 +16,8 @@ export class AvailabilityPageComponent implements OnInit {
   slotStatus = '';
   slotError = false;
   today = '';
-  providerServiceType = '';
+  providerServiceTypes: string[] = [];
+  addTypeStatus = '';
 
   constructor() {
     inject(Title).setTitle('Set availability');
@@ -43,9 +44,12 @@ export class AvailabilityPageComponent implements OnInit {
           await this.router.navigate(['/customer']);
         }
         if (user.type === 'provider') {
-          this.providerServiceType = Array.isArray(user.serviceType)
-            ? user.serviceType[0] || ''
-            : user.serviceType || '';
+          const types = Array.isArray(user.serviceType)
+            ? user.serviceType
+            : [user.serviceType];
+          this.providerServiceTypes = types.filter(
+            (type: unknown) => typeof type === 'string' && type
+          );
           this.cdr.detectChanges();
         }
       }
@@ -92,6 +96,7 @@ export class AvailabilityPageComponent implements OnInit {
           date: formData.get('date'),
           startTime: formData.get('startTime'),
           endTime: formData.get('endTime'),
+          description: formData.get('description'),
         }),
       });
 
@@ -111,6 +116,47 @@ export class AvailabilityPageComponent implements OnInit {
           ? error.message
           : 'Could not create appointment slot.';
       this.slotError = true;
+    } finally {
+      this.cdr.detectChanges();
+    }
+  }
+
+  async addServiceType(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+
+    const form = event.currentTarget as HTMLFormElement;
+    const formData = new FormData(form);
+    const serviceType = String(formData.get('newServiceType') ?? '');
+
+    if (!serviceType) {
+      this.addTypeStatus = 'Choose a service type to add.';
+      return;
+    }
+
+    try {
+      const response = await fetch('/api/auth/service-types', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ serviceType }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Could not add service type.');
+      }
+
+      this.providerServiceTypes = Array.isArray(result.serviceType)
+        ? result.serviceType
+        : this.providerServiceTypes;
+      this.addTypeStatus = result.message || 'Service type added.';
+      form.reset();
+    } catch (error: unknown) {
+      this.addTypeStatus =
+        error instanceof Error ? error.message : 'Could not add service type.';
     } finally {
       this.cdr.detectChanges();
     }

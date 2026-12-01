@@ -2,7 +2,6 @@
 
 <!-- Main page layout; styles.css adapts it to the browser width. -->
 <div class="auth-page" style="width: 1440px; height: 1024px; background-color: white; padding: 0; position: relative">
-  <app-back-button fallback="/login"></app-back-button>
     <form method="post" id="register-form" aria-label="Register an account" (submit)="register($event)">
     
         <!-- Input: name identifies the value to send; type sets text, password, date, time, or selection behavior. -->

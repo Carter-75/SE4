@@ -87,6 +87,25 @@ export class NotificationsPageComponent implements OnInit {
     }
   }
 
+  async hideNotification(notification: NotificationItem, event: Event): Promise<void> {
+    event.stopPropagation();
+
+    try {
+      const response = await fetch(`/api/notifications/${notification._id}/hide`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        this.notifications = this.notifications.filter(
+          (item) => item._id !== notification._id
+        );
+        this.cdr.detectChanges();
+      }
+    } catch {
+    }
+  }
+
   async markAllRead(): Promise<void> {
     try {
       const response = await fetch('/api/notifications/read-all', {
