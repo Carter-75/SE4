@@ -1,0 +1,364 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin - User Control</title>
+
+    <link rel="stylesheet" href="UserControl.css">
+</head>
+
+<body>
+
+<main class="users-page">
+
+    <!-- Search for a user -->
+    <div class="search-container">
+        <input
+            type="search"
+            id="userSearch"
+            placeholder="Search by name..."
+            aria-label="Search by user name"
+        >
+    </div>
+
+    <!-- User category filter -->
+    <div class="filters">
+
+        <div class="filter-group">
+
+            <div class="filter-icon">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="7" r="4"/>
+                    <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+                </svg>
+            </div>
+
+            <select id="userFilter" aria-label="Filter by user category">
+
+                <option value="all">All Users</option>
+                <option value="medical">Medical</option>
+                <option value="fitness">Fitness</option>
+                <option value="beauty">Beauty</option>
+                <option value="customers">Customers</option>
+
+            </select>
+
+        </div>
+
+    </div>
+
+    <!-- User accounts -->
+    <div class="users-grid" id="usersGrid"></div>
+
+    <!-- Status message -->
+    <p id="statusMessage" role="status"></p>
+
+</main>
+
+<script>
+
+    // Empty until connected to the database.
+    let users = [];
+
+    const searchInput = document.getElementById("userSearch");
+    const userFilter = document.getElementById("userFilter");
+    const usersGrid = document.getElementById("usersGrid");
+    const statusMessage = document.getElementById("statusMessage");
+
+
+    // Prevent database text from being interpreted as HTML.
+
+    function escapeHTML(value) {
+
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+
+        })[char]);
+    }
+
+
+    // Determine the user's category.
+
+    function getUserCategory(user) {
+
+        const role = String(
+            user.role ?? ""
+        ).trim().toLowerCase();
+
+        const service = String(
+            user.serviceCategory ?? ""
+        ).trim().toLowerCase();
+
+        if (role === "customer") {
+            return "customers";
+        }
+
+        if (role === "provider") {
+            return service;
+        }
+
+        return role;
+    }
+
+
+    // Determine the account type displayed on the card.
+
+    function getUserType(user) {
+
+        const category = getUserCategory(user);
+
+        switch (category) {
+
+            case "customers":
+                return "Customer";
+
+            case "medical":
+                return "Medical Provider";
+
+            case "fitness":
+                return "Fitness Provider";
+
+            case "beauty":
+                return "Beauty Provider";
+
+            default:
+                return user.role || "User";
+        }
+    }
+
+
+    // Filter and display users.
+
+    function renderUsers() {
+
+        const searchTerm = searchInput.value.trim().toLowerCase();
+        const selectedCategory = userFilter.value;
+
+        const filteredUsers = users.filter(user => {
+
+            const name = String(
+                user.name ?? ""
+            ).toLowerCase();
+
+            const category = getUserCategory(user);
+
+
+            // Search by user name.
+
+            const matchesSearch =
+                name.includes(searchTerm);
+
+
+            // Filter by user category.
+
+            const matchesCategory =
+                selectedCategory === "all" ||
+                category === selectedCategory;
+
+
+            return matchesSearch && matchesCategory;
+        });
+
+
+        // Clear the current display.
+
+        usersGrid.innerHTML = "";
+
+
+        // Display an empty state when no users are available.
+
+        if (filteredUsers.length === 0) {
+
+            usersGrid.innerHTML = `
+                <div class="empty-state">
+                    <h2>No users to display</h2>
+                </div>
+            `;
+
+            return;
+        }
+
+
+        // Create a card for each user.
+
+        filteredUsers.forEach(user => {
+
+            const userElement = document.createElement("div");
+
+            userElement.className = "user-card";
+
+            userElement.innerHTML = `
+
+                <div class="profile-circle">
+
+                    <svg width="54" height="54" viewBox="0 0 24 24"
+                         fill="none" stroke="#777" stroke-width="1.5">
+
+                        <circle cx="12" cy="8" r="4"/>
+
+                        <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+
+                    </svg>
+
+                </div>
+
+                <div class="user-info">
+
+                    <div class="user-details">
+
+                        <strong>
+                            ${escapeHTML(user.name)}
+                        </strong>
+
+                        <span>
+                            ${escapeHTML(getUserType(user))}
+                        </span>
+
+                    </div>
+
+                    <button class="delete-button" type="button">
+                        Delete
+                    </button>
+
+                </div>
+            `;
+
+
+            // Connect the Delete button to the selected user.
+
+            const deleteButton =
+                userElement.querySelector(".delete-button");
+
+            deleteButton.addEventListener("click", () => {
+
+                deleteUser(user, deleteButton);
+            });
+
+
+            usersGrid.appendChild(userElement);
+        });
+    }
+
+
+    // Backend deletion handler.
+
+    let deleteUserHandler = null;
+
+
+    function setDeleteUserHandler(handler) {
+
+        deleteUserHandler = handler;
+    }
+
+
+    // Delete a user after receiving confirmation.
+
+    async function deleteUser(user, button) {
+
+        const confirmed = window.confirm(
+            `Are you sure you want to delete ${user.name}?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+
+        // Check whether the backend is connected.
+
+        if (typeof deleteUserHandler !== "function") {
+
+            statusMessage.textContent =
+                "User deletion is not connected to the database yet.";
+
+            return;
+        }
+
+
+        // Check whether the user has a valid ID.
+
+        if (user.userId === null || user.userId === undefined) {
+
+            statusMessage.textContent =
+                "Unable to delete user: missing user ID.";
+
+            return;
+        }
+
+
+        button.disabled = true;
+
+        statusMessage.textContent = "";
+
+
+        try {
+
+            // Request deletion from the backend.
+
+            const deleted = await deleteUserHandler(user.userId);
+
+            if (deleted !== true) {
+
+                throw new Error("Deletion failed.");
+            }
+
+
+            // Remove the user from the display after success.
+
+            users = users.filter(item =>
+                item.userId !== user.userId
+            );
+
+            renderUsers();
+
+            statusMessage.textContent =
+                "User successfully deleted.";
+
+        } catch (error) {
+
+            statusMessage.textContent =
+                "Unable to delete user. Please try again.";
+
+        } finally {
+
+            button.disabled = false;
+        }
+    }
+
+
+    // Search functionality.
+
+    searchInput.addEventListener("input", renderUsers);
+
+
+    // User category filtering.
+
+    userFilter.addEventListener("change", renderUsers);
+
+
+    // Future database connection.
+
+    function loadUsers(data) {
+
+        users = Array.isArray(data) ? data : [];
+
+        renderUsers();
+    }
+
+
+    // Display the empty state initially.
+
+    renderUsers();
+
+</script>
+
+</body>
+</html>
