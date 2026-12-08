@@ -14,6 +14,8 @@ interface MineAppointment {
     firstN?: string;
     lastN?: string;
     username?: string;
+    dob?: string;
+    email?: string;
   } | null;
 }
 
@@ -21,11 +23,14 @@ interface AppointmentCard {
   id: string;
   title: string;
   customerName: string;
+  customerEmail: string;
+  customerDobLabel: string;
   category: string;
   categoryLabel: string;
   dateLabel: string;
   timestamp: number;
   status: string;
+  hidden: boolean;
 }
 
 @Component({
@@ -46,6 +51,7 @@ export class ProviderAppointmentsPageComponent implements OnInit {
   searchText = '';
   sortOption = 'default';
   category = 'all';
+  showHidden = false;
 
   constructor() {
     inject(Title).setTitle('View Your Appointments');
@@ -125,10 +131,21 @@ export class ProviderAppointmentsPageComponent implements OnInit {
         minute: '2-digit',
       }).format(start);
 
+    const customerDobLabel = customer?.dob
+      ? new Intl.DateTimeFormat('en-US', {
+          timeZone: 'UTC',
+          month: 'long',
+          day: 'numeric',
+          year: 'numeric',
+        }).format(new Date(customer.dob))
+      : '';
+
     return {
       id: appointment._id,
       title: appointment.title || 'Appointment',
       customerName,
+      customerEmail: customer?.email || '',
+      customerDobLabel,
       category,
       categoryLabel: category
         ? category[0].toUpperCase() + category.slice(1)
@@ -136,6 +153,7 @@ export class ProviderAppointmentsPageComponent implements OnInit {
       dateLabel,
       timestamp: start.getTime(),
       status: appointment.status,
+      hidden: start.getTime() < Date.now() - 24 * 60 * 60 * 1000,
     };
   }
 
@@ -155,7 +173,7 @@ export class ProviderAppointmentsPageComponent implements OnInit {
     );
   }
 
-  private visible(): AppointmentCard[] {
+  private filtered(): AppointmentCard[] {
     const search = this.searchText.trim().toLowerCase();
 
     return this.appointments.filter((appointment) => {
@@ -171,6 +189,22 @@ export class ProviderAppointmentsPageComponent implements OnInit {
 
       return matchesCategory && text.includes(search);
     });
+  }
+
+  private visible(): AppointmentCard[] {
+    const list = this.filtered();
+
+    return this.showHidden
+      ? list
+      : list.filter((appointment) => !appointment.hidden);
+  }
+
+  get hiddenCount(): number {
+    return this.filtered().filter((appointment) => appointment.hidden).length;
+  }
+
+  toggleHidden(): void {
+    this.showHidden = !this.showHidden;
   }
 
   private sortCards(

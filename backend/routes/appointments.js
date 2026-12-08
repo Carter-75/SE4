@@ -221,7 +221,7 @@ router.get('/mine', requireLogin, async (req, res, next) => {
       $or: [{ user: req.user._id }, { provider: req.user._id }]
     })
       .populate('provider', 'firstN lastN username serviceType')
-      .populate('user', 'firstN lastN username')
+      .populate('user', 'firstN lastN username dob email')
       .sort({ startTime: 1 });
 
     res.json(appointments);

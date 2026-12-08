@@ -341,7 +341,7 @@
 
 .time-options {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 12px;
   max-height: 300px;
   overflow: auto;

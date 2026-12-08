@@ -5,4 +5,36 @@
   <button type="button" routerLink="/notifications">Notifications</button>
   <button type="button">Request account deletion</button>
   <button type="button" (click)="logout()">Logout</button>
+
+  <form (submit)="saveAccount($event)">
+    <h2>Edit account</h2>
+    <label>First name
+      <input type="text" name="firstN" [(ngModel)]="firstN" required>
+    </label>
+    <label>Last name
+      <input type="text" name="lastN" [(ngModel)]="lastN" required>
+    </label>
+    <label>Date of birth
+      <input type="date" name="dob" [(ngModel)]="dob" [max]="today" required>
+    </label>
+    <label *ngIf="isProvider">Qualifications
+      <input type="text" name="qualifications" [(ngModel)]="qualifications">
+    </label>
+    <button type="submit">Save changes</button>
+    <p role="status" [style.color]="accountError ? 'red' : 'black'" *ngIf="accountStatus">{{ accountStatus }}</p>
+  </form>
+
+  <form *ngIf="isProvider" (submit)="addServiceType($event)">
+    <h2>Service types</h2>
+    <p *ngIf="serviceTypes.length">You offer: {{ serviceTypes.join(', ') }}</p>
+    <label>Add a service type
+      <select name="newServiceType" [(ngModel)]="newServiceType">
+        <option value="beauty">beauty</option>
+        <option value="fitness">fitness</option>
+        <option value="medical">medical</option>
+      </select>
+    </label>
+    <button type="submit">Add service type</button>
+    <p role="status" [style.color]="typeError ? 'red' : 'black'" *ngIf="typeStatus">{{ typeStatus }}</p>
+  </form>
 </main>

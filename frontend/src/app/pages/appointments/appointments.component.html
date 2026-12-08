@@ -69,6 +69,10 @@
         <option value="oldest">Oldest First</option>
       </select>
 
+      <button type="button" *ngIf="hiddenCount > 0" (click)="toggleHidden()">
+        {{ showHidden ? 'Hide hidden appointments' : 'Show hidden appointments (' + hiddenCount + ')' }}
+      </button>
+
       <h2 class="category-heading">Appointment Type</h2>
 
       <div class="categories" role="group" aria-label="Appointment category">

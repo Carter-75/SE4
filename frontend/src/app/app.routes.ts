@@ -13,6 +13,7 @@ import { adminGuard } from './guards/admin.guard';
 import { customerGuard } from './guards/customer.guard';
 import { providerGuard } from './guards/provider.guard';
 import { AdminViewAppComponent } from './pages/adminViewApp/admin-view-app.component';
+import { UserControlPageComponent } from './pages/user-control/user-control.component';
 import { NotificationsPageComponent } from './pages/notifications/notifications.component';
 
 export const routes: Routes = [
@@ -29,5 +30,6 @@ export const routes: Routes = [
   { path: 'provider-appointments', component: ProviderAppointmentsPageComponent },
   { path: 'admin', component: AdminPageComponent, canActivate: [adminGuard] },
   { path: 'admin/appointments', component: AdminViewAppComponent, canActivate: [adminGuard] },
+  { path: 'admin/users', component: UserControlPageComponent, canActivate: [adminGuard] },
   { path: '**', redirectTo: 'login' },
 ];

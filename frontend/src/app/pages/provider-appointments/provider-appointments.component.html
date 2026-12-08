@@ -21,6 +21,8 @@
             <div class="appointment-info">
               <h3>{{ appointment.title }}</h3>
               <p>{{ appointment.customerName }}</p>
+              <p *ngIf="appointment.customerEmail">{{ appointment.customerEmail }}</p>
+              <p *ngIf="appointment.customerDobLabel">DOB: {{ appointment.customerDobLabel }}</p>
               <p>{{ appointment.dateLabel }}</p>
               <p class="appointment-category">{{ appointment.categoryLabel }}</p>
               <p *ngIf="appointment.status === 'cancelled'" class="cancelled-label"
@@ -50,6 +52,8 @@
             <div class="appointment-info">
               <h3>{{ appointment.title }}</h3>
               <p>{{ appointment.customerName }}</p>
+              <p *ngIf="appointment.customerEmail">{{ appointment.customerEmail }}</p>
+              <p *ngIf="appointment.customerDobLabel">DOB: {{ appointment.customerDobLabel }}</p>
               <p>{{ appointment.dateLabel }}</p>
               <p class="appointment-category">{{ appointment.categoryLabel }}</p>
               <p *ngIf="appointment.status === 'cancelled'" class="cancelled-label">
@@ -73,6 +77,10 @@
         <option value="newest">Most Recent First</option>
         <option value="oldest">Oldest First</option>
       </select>
+
+      <button type="button" *ngIf="hiddenCount > 0" (click)="toggleHidden()">
+        {{ showHidden ? 'Hide hidden appointments' : 'Show hidden appointments (' + hiddenCount + ')' }}
+      </button>
 
       <h2 class="category-heading">Appointment Type</h2>
 

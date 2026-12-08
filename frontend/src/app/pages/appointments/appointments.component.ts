@@ -25,6 +25,7 @@ interface AppointmentCard {
   categoryLabel: string;
   dateLabel: string;
   timestamp: number;
+  hidden: boolean;
 }
 
 @Component({
@@ -43,6 +44,7 @@ export class AppointmentsPageComponent implements OnInit {
   searchText = '';
   sortOption = 'default';
   category = 'all';
+  showHidden = false;
 
   constructor() {
     inject(Title).setTitle('My Appointments');
@@ -129,6 +131,7 @@ export class AppointmentsPageComponent implements OnInit {
         : '',
       dateLabel,
       timestamp: start.getTime(),
+      hidden: start.getTime() < Date.now() - 24 * 60 * 60 * 1000,
     };
   }
 
@@ -148,7 +151,7 @@ export class AppointmentsPageComponent implements OnInit {
     );
   }
 
-  private visible(): AppointmentCard[] {
+  private filtered(): AppointmentCard[] {
     const search = this.searchText.trim().toLowerCase();
 
     return this.appointments.filter((appointment) => {
@@ -164,6 +167,22 @@ export class AppointmentsPageComponent implements OnInit {
 
       return matchesCategory && text.includes(search);
     });
+  }
+
+  private visible(): AppointmentCard[] {
+    const list = this.filtered();
+
+    return this.showHidden
+      ? list
+      : list.filter((appointment) => !appointment.hidden);
+  }
+
+  get hiddenCount(): number {
+    return this.filtered().filter((appointment) => appointment.hidden).length;
+  }
+
+  toggleHidden(): void {
+    this.showHidden = !this.showHidden;
   }
 
   private sortCards(

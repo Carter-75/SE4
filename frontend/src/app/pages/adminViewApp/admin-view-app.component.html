@@ -45,7 +45,7 @@
                 </svg>
             </div>
 
-            <input type="date" id="dateFilter" aria-label="Filter by date" [(ngModel)]="selectedDate">
+            <input type="date" id="dateFilter" aria-label="Filter by date" max="9999-12-31" [(ngModel)]="selectedDate">
             <button type="button" *ngIf="selectedDate" (click)="selectedDate = ''"> Clear Date </button>
         </div>
 

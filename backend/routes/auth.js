@@ -14,6 +14,8 @@ function publicUser(user) {
     username: user.username,
     type: user.type,
     serviceType: user.serviceType,
+    dob: user.dob ? user.dob.toISOString().slice(0, 10) : '',
+    qualifications: user.qualifications || '',
     active: user.active
   };
 }

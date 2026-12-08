@@ -24,7 +24,7 @@
                   <label>Description (optional)
                         <input name="description" placeholder="e.g. Includes wash and style"></label>
                   <label>Date<!-- Input: name identifies the value to send; type sets text, password, date, time, or selection behavior. -->
-                        <input type="date" name="date" required [min]="today"></label>
+                        <input type="date" name="date" required [min]="today" max="9999-12-31"></label>
                   <label>Start
                         time<!-- Input: name identifies the value to send; type sets text, password, date, time, or selection behavior. -->
                         <input type="time" name="startTime" required value="15:00"></label>
@@ -35,16 +35,6 @@
                   <button type="submit">Create
                         slot</button><!-- Display success or error messages here; remove hidden when a message is available. -->
                   <p [style.color]="slotError ? 'red' : 'black'" id="slot-status" role="status">{{ slotStatus }}</p>
-            </form>
-            <form method="post" class="requirements-form" id="add-type-form" (submit)="addServiceType($event)">
-                  <label>Add a service type
-                        <select name="newServiceType" required>
-                              <option value="beauty">beauty</option>
-                              <option value="fitness">fitness</option>
-                              <option value="medical">medical</option>
-                        </select></label>
-                  <button type="submit">Add service type</button>
-                  <p role="status">{{ addTypeStatus }}</p>
             </form>
             <p>The provider name comes from the signed-in account.</p>
 

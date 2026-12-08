@@ -1,5 +1,6 @@
-import { NgIf } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
@@ -7,7 +8,7 @@ import { BackButtonComponent } from '../../components/back-button/back-button.co
 @Component({
   selector: 'app-settings-page',
   standalone: true,
-  imports: [NgIf, RouterLink, BackButtonComponent],
+  imports: [CommonModule, FormsModule, RouterLink, BackButtonComponent],
   templateUrl: './settings.component.html',
 })
 export class SettingsPageComponent implements OnInit {
@@ -18,12 +19,31 @@ export class SettingsPageComponent implements OnInit {
   isProvider = false;
   fromCustomer = false;
   backFallback = '/customer';
+  today = '';
+  firstN = '';
+  lastN = '';
+  dob = '';
+  qualifications = '';
+  serviceTypes: string[] = [];
+  newServiceType = 'beauty';
+  accountStatus = '';
+  accountError = false;
+  typeStatus = '';
+  typeError = false;
 
   constructor() {
     inject(Title).setTitle('Settings');
     const from = this.route.snapshot.queryParamMap.get('from');
     this.fromCustomer = from === 'customer';
     this.backFallback = from === 'provider' ? '/provider' : '/customer';
+
+    const now = new Date();
+
+    this.today = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-');
   }
 
   async ngOnInit(): Promise<void> {
@@ -35,9 +55,98 @@ export class SettingsPageComponent implements OnInit {
       if (response.ok) {
         const user = await response.json();
         this.isProvider = user.type === 'provider';
+        this.firstN = user.firstN || '';
+        this.lastN = user.lastN || '';
+        this.dob = user.dob || '';
+        this.qualifications = user.qualifications || '';
+        this.serviceTypes = Array.isArray(user.serviceType)
+          ? user.serviceType
+          : [];
         this.cdr.detectChanges();
       }
     } catch {
+    }
+  }
+
+  async saveAccount(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    this.accountStatus = '';
+    this.accountError = false;
+    this.cdr.detectChanges();
+
+    const body: Record<string, string> = {
+      firstN: this.firstN,
+      lastN: this.lastN,
+      dob: this.dob,
+    };
+
+    if (this.isProvider) {
+      body['qualifications'] = this.qualifications;
+    }
+
+    try {
+      const response = await fetch('/api/auth/edit-account', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify(body),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Could not update account.');
+      }
+
+      const updated = result.user || result;
+      this.firstN = updated.firstN || this.firstN;
+      this.lastN = updated.lastN || this.lastN;
+      this.dob = updated.dob || this.dob;
+      this.qualifications = updated.qualifications || this.qualifications;
+      this.accountStatus = result.message || 'Account updated.';
+    } catch (error: unknown) {
+      this.accountError = true;
+      this.accountStatus =
+        error instanceof Error ? error.message : 'Could not update account.';
+    } finally {
+      this.cdr.detectChanges();
+    }
+  }
+
+  async addServiceType(event: SubmitEvent): Promise<void> {
+    event.preventDefault();
+    this.typeStatus = '';
+    this.typeError = false;
+    this.cdr.detectChanges();
+
+    try {
+      const response = await fetch('/api/auth/service-types', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        credentials: 'include',
+        body: JSON.stringify({ serviceType: this.newServiceType }),
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Could not add service type.');
+      }
+
+      this.serviceTypes = Array.isArray(result.serviceType)
+        ? result.serviceType
+        : this.serviceTypes;
+      this.typeStatus = result.message || 'Service type added.';
+    } catch (error: unknown) {
+      this.typeError = true;
+      this.typeStatus =
+        error instanceof Error ? error.message : 'Could not add service type.';
+    } finally {
+      this.cdr.detectChanges();
     }
   }
 

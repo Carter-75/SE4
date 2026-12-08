@@ -83,26 +83,26 @@
         {{ selectedDate ? 'Appointments for ' + selectedDate : 'Select an available day.' }}
       </p>
       <!-- Render provider names and start/end times for the selected day here. Selection enables Confirm and book. -->
-      <div id="time-options" class="time-options"></div>
+      <div id="time-options" class="time-options">
+        <label *ngFor="let slot of filteredSlots">
+          <input type="radio" name="appointment" [value]="slot._id" [checked]="selectedSlotId === slot._id"
+            (change)="selectSlot(slot)" />
+
+          <span>
+            {{ slot.provider?.firstN || 'Provider' }}
+            {{ slot.provider?.lastN || '' }}
+            —
+            {{ formatTime(slot.startTime) }}
+            to
+            {{ formatTime(slot.endTime) }}
+            <span *ngIf="slot.title"><br>{{ slot.title }}</span>
+            <span *ngIf="slot.description"><br>{{ slot.description }}</span>
+          </span>
+        </label>
+      </div>
       <p id="booking-summary" aria-live="polite"
         *ngIf="!isLoadingAppointments && selectedDate && filteredSlots.length === 0"> No appointments are available for
         this date and service.</p>
-
-      <label *ngFor="let slot of filteredSlots">
-        <input type="radio" name="appointment" [value]="slot._id" [checked]="selectedSlotId === slot._id"
-          (change)="selectSlot(slot)" />
-
-        <span>
-          {{ slot.provider?.firstN || 'Provider' }}
-          {{ slot.provider?.lastN || '' }}
-          —
-          {{ formatTime(slot.startTime) }}
-          to
-          {{ formatTime(slot.endTime) }}
-          <span *ngIf="slot.title"><br>{{ slot.title }}</span>
-          <span *ngIf="slot.description"><br>{{ slot.description }}</span>
-        </span>
-      </label>
 
       <p aria-live="polite">{{ bookingSummary }}</p>
       <!-- CLICK: Book the selected slot for the authenticated customer; recheck availability on the server and show confirmation. -->
