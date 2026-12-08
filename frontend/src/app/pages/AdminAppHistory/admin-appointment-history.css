@@ -1,0 +1,383 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Inter, Arial, sans-serif;
+    background-color: white;
+    color: #222;
+}
+
+/* Main page */
+
+.history-page {
+    max-width: 1440px;
+    min-height: 100vh;
+    margin: 0 auto;
+    padding: 40px;
+}
+
+.page-header {
+    margin-bottom: 30px;
+}
+
+.page-header h1 {
+    font-size: 36px;
+    font-weight: 600;
+    margin: 0 0 10px;
+}
+
+.page-header p {
+    color: #777;
+    font-size: 16px;
+    margin: 0;
+}
+
+/* Left and right layout */
+
+.history-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr);
+    gap: 30px;
+    align-items: start;
+}
+
+/* Graph panel */
+
+.graph-panel {
+    border: 1px solid #dedede;
+    border-radius: 12px;
+    padding: 25px;
+    min-width: 0;
+}
+
+.graph-panel h2 {
+    font-size: 23px;
+    font-weight: 500;
+    margin: 0 0 10px;
+}
+
+#reportRange {
+    color: #777;
+    font-size: 14px;
+}
+
+.appointment-total {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 25px;
+}
+
+.appointment-total strong {
+    font-size: 44px;
+    color: #b66b22;
+}
+
+.appointment-total span {
+    font-size: 15px;
+    color: #666;
+}
+
+/* Graph display */
+
+.graph-container {
+    position: relative;
+    min-height: 420px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 25px;
+}
+
+#appointmentGraph {
+    width: 100%;
+    height: auto;
+}
+
+.empty-message {
+    color: #888;
+    font-size: 17px;
+    text-align: center;
+}
+
+.axis-text {
+    font-size: 12px;
+    fill: #666;
+}
+
+.axis-title {
+    font-size: 14px;
+    fill: #555;
+}
+
+.bar-count {
+    font-size: 13px;
+    fill: #333;
+}
+
+.graph-bar {
+    fill: #ffb65c;
+    cursor: pointer;
+    transition: fill 0.2s ease;
+}
+
+.graph-bar:hover {
+    fill: #e59135;
+}
+
+.graph-instruction {
+    color: #888;
+    font-size: 13px;
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+/* Summary cards */
+
+.summary-container {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 15px;
+}
+
+.summary-card {
+    background-color: #fff4e6;
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.summary-card span {
+    color: #666;
+    font-size: 14px;
+}
+
+.summary-card strong {
+    font-size: 28px;
+    font-weight: 600;
+}
+
+/* Right filter panel */
+
+.filter-panel {
+    border-left: 1px solid #dedede;
+    padding: 15px 0 15px 25px;
+}
+
+.filter-group {
+    margin-bottom: 35px;
+}
+
+.filter-group label {
+    display: block;
+    font-size: 17px;
+    font-weight: 500;
+    margin-bottom: 12px;
+}
+
+.filter-group input,
+.filter-group select {
+    width: 100%;
+    min-width: 0;
+    padding: 13px;
+    border: 1px solid #d5d5d5;
+    border-radius: 7px;
+    background-color: white;
+    font-family: inherit;
+    font-size: 15px;
+    color: #333;
+}
+
+.filter-group input:focus,
+.filter-group select:focus {
+    outline: 2px solid #ffb65c;
+    outline-offset: 1px;
+}
+
+.filter-group select {
+    cursor: pointer;
+}
+
+.filter-group small {
+    display: block;
+    margin-top: 8px;
+    color: #888;
+    font-size: 12px;
+}
+
+/* Date range */
+
+.date-range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.date-range label {
+    font-size: 13px;
+    color: #777;
+    margin-bottom: 8px;
+}
+
+.date-range input {
+    font-size: 13px;
+    padding: 10px;
+    cursor: pointer;
+}
+
+/* Quick sort buttons */
+
+.quick-sort {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+}
+
+.quick-sort button {
+    background-color: white;
+    border: 1px solid #d5d5d5;
+    border-radius: 7px;
+    padding: 14px 8px;
+    font-family: inherit;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.quick-sort button:hover {
+    background-color: #fff0df;
+}
+
+.quick-sort button.active {
+    background-color: #ffe3c1;
+    border-color: #ffb65c;
+    color: #754310;
+}
+
+/* Generate button */
+
+#generateButton {
+    width: 100%;
+    padding: 20px;
+    border: none;
+    border-radius: 8px;
+    background-color: #ffb65c;
+    color: #222;
+    font-family: inherit;
+    font-size: 19px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+#generateButton:hover {
+    background-color: #ffa742;
+}
+
+#generateButton:active {
+    transform: scale(0.98);
+}
+
+button:focus-visible {
+    outline: 2px solid #b66b22;
+    outline-offset: 3px;
+}
+
+.filter-instruction {
+    font-size: 13px;
+    color: #888;
+    text-align: center;
+    line-height: 1.5;
+}
+
+#errorMessage {
+    color: #b22222;
+    font-size: 13px;
+}
+
+/* Hover tooltip */
+
+.graph-tooltip {
+    position: fixed;
+    z-index: 100;
+    background-color: white;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    padding: 16px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    width: 240px;
+    max-height: 50vh;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.5;
+    pointer-events: none;
+}
+
+.graph-tooltip strong {
+    display: block;
+    margin-bottom: 5px;
+}
+
+.graph-tooltip p {
+    margin: 5px 0 12px;
+}
+
+.graph-tooltip ul {
+    padding-left: 18px;
+    margin: 5px 0 12px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 1000px) {
+
+    .history-page {
+        padding: 25px;
+    }
+
+    .history-layout {
+        grid-template-columns: minmax(0, 1.7fr) minmax(250px, 1fr);
+        gap: 20px;
+    }
+
+    .date-range {
+        grid-template-columns: 1fr;
+    }
+
+    .graph-panel {
+        padding: 18px;
+    }
+}
+
+@media (max-width: 750px) {
+
+    .history-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .filter-panel {
+        border-left: none;
+        padding: 20px 0;
+    }
+
+    .graph-container {
+        min-height: 300px;
+    }
+
+    .date-range {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .page-header h1 {
+        font-size: 28px;
+    }
+
+    .history-page {
+        padding: 20px;
+    }
+}
