@@ -65,6 +65,10 @@ export class NotificationsPageComponent implements OnInit {
       return 'Appointment Reminder';
     }
 
+    if (kind === 'deletion') {
+      return 'Account Deletion Request';
+    }
+
     return 'Notification';
   }
 

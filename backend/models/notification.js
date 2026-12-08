@@ -24,7 +24,7 @@ const notificationSchema = new mongoose.Schema({
   },
   kind: { // Type of notification
     type: String,
-    enum: ['booked', 'unbooked', 'cancelled', 'reminder'],
+    enum: ['booked', 'unbooked', 'cancelled', 'reminder', 'deletion'],
     default: 'booked',
     required: true
   },

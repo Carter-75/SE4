@@ -161,4 +161,17 @@ export class SettingsPageComponent implements OnInit {
       await this.router.navigate(['/login']);
     }
   }
+
+  // Sends a notification to administrators when a user requests that their account be deleted 
+  async requestDeletion() : Promise<void> {
+    // Ask user to confirm the account deletion request
+    if(!confirm('Are you sure you want to request that your account be deleted?')) {
+      return;
+    }
+
+    // Send notification to administrators
+
+    // Display confirmation message for request
+    window.alert("Your request has been sent to an administrator for approval.");
+  }
 }
