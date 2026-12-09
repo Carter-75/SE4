@@ -56,6 +56,10 @@ export class SettingsPageComponent implements OnInit {
       if (response.ok) {
         const user = await response.json();
         this.isProvider = user.type === 'provider';
+
+        if (user.type === 'admin') {
+          this.backFallback = '/admin';
+        }
         this.id = user.id;
         this.firstN = user.firstN || '';
         this.lastN = user.lastN || '';
