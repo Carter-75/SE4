@@ -4,6 +4,8 @@ const passport = require('passport');
 const router = express.Router();
 const User = require('../models/user');
 const Notification = require('../models/notification');
+const Appointment = require('../models/appointment');
+
 
 // Only return safe user information to the frontend.
 function publicUser(user) {
@@ -21,6 +23,17 @@ function publicUser(user) {
   };
 }
 
+// Format appointment times for notifications
+function formatAppointmentTime(date) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  }).format(date);
+}
+
 // Make sure the user is logged in
 function requireLogin(req, res, next) {
   if (!req.isAuthenticated || !req.isAuthenticated()) {
@@ -29,6 +42,14 @@ function requireLogin(req, res, next) {
     });
   }
 
+  next();
+}
+
+// Make sure the user is an administrator
+function requireAdmin(req, res, next) {
+  if (!req.user || req.user.type !== 'admin' || req.user.active != true) {
+    return res.status(403).json({ message: 'Administrator access required.' });
+  }
   next();
 }
 
@@ -431,7 +452,7 @@ router.post('/:id/requestDeletion', requireLogin, async (req, res, next) => {
       active: true
     });
 
-    if(!user) {
+    if (!user) {
       return res.status(404).json({
         message: 'User not found.'
       });
@@ -451,14 +472,196 @@ router.post('/:id/requestDeletion', requireLogin, async (req, res, next) => {
         message: `${user.username} requested account deletion.`
       });
     }
-    
+
     res.json({
       message: 'Account deletion request sent to all admin.',
       user
     });
   } catch (error) {
     next(error);
-  } 
+  }
 });
+
+//Admin search users
+router.get('/admin/users', requireLogin, requireAdmin, async (req, res) => {
+  try {
+    const users = await User.find({
+      type: { $in: ['customer', 'provider'] }
+    })
+      .select('_id firstN lastN username type serviceType active')
+      .sort({ firstN: 1, lastN: 1 })
+      .lean();
+
+    return res.json(users);
+
+  } catch (error) {
+    console.error('Error retrieving users:', error);
+
+    return res.status(500).json({
+      message: 'Unable to retrieve users.'
+    });
+  }
+});
+
+// --- Admin: Soft Delete User ---
+router.delete(
+  '/admin/users/:id',
+  requireLogin,
+  requireAdmin,
+  async (req, res) => {
+    try {
+      const userId = req.params.id;
+
+      // Validate the user ID
+      if (!mongoose.isValidObjectId(userId)) {
+        return res.status(400).json({
+          message: 'Invalid user ID.'
+        });
+      }
+
+      // Find the customer or provider being deleted
+      const user = await User.findOne({
+        _id: userId,
+        type: { $in: ['customer', 'provider'] }
+      });
+
+      if (!user) {
+        return res.status(404).json({
+          message: 'User not found or cannot be deleted.'
+        });
+      }
+
+      // Use the same cutoff for all appointment changes
+      const now = new Date();
+
+      let cancelledCount = 0;
+      let unbookedCount = 0;
+
+      // Soft delete the account
+      user.active = false;
+      await user.save();
+
+      // Find upcoming appointments where this user
+      // is the service provider
+      const providerAppointments = await Appointment.find({
+        provider: user._id,
+        startTime: { $gt: now },
+        status: { $in: ['active', 'booked'] }
+      });
+
+      // Cancel the provider's upcoming appointments
+      for (const appointment of providerAppointments) {
+        const cancelled = await Appointment.findOneAndUpdate(
+          {
+            _id: appointment._id,
+            provider: user._id,
+            startTime: { $gt: now },
+            status: { $in: ['active', 'booked'] }
+          },
+          {
+            $set: { status: 'cancelled' }
+          },
+          {
+            new: true,
+            runValidators: true
+          }
+        );
+
+        if (!cancelled) {
+          continue;
+        }
+
+        cancelledCount++;
+
+        // Notify the customer if the appointment was booked
+        if (cancelled.user) {
+          await createNotification({
+            user: cancelled.user,
+            appointment: cancelled._id,
+            kind: 'cancelled',
+            message:
+              `"${cancelled.title}" on ` +
+              `${formatAppointmentTime(cancelled.startTime)} ` +
+              'was cancelled because the provider account ' +
+              'was deactivated by an administrator.'
+          });
+        }
+      }
+
+      // Find upcoming appointments booked by this user
+      const bookedAppointments = await Appointment.find({
+        user: user._id,
+        provider: { $ne: user._id },
+        startTime: { $gt: now },
+        status: 'booked'
+      });
+
+      // Unbook the user's upcoming appointments
+      for (const appointment of bookedAppointments) {
+        const unbooked = await Appointment.findOneAndUpdate(
+          {
+            _id: appointment._id,
+            user: user._id,
+            provider: { $ne: user._id },
+            startTime: { $gt: now },
+            status: 'booked'
+          },
+          {
+            $set: {
+              user: null,
+              status: 'active'
+            }
+          },
+          {
+            new: true,
+            runValidators: true
+          }
+        );
+
+        if (!unbooked) {
+          continue;
+        }
+
+        unbookedCount++;
+
+        // Notify the provider
+        await createNotification({
+          provider: unbooked.provider,
+          appointment: unbooked._id,
+          kind: 'unbooked',
+          message:
+            `"${unbooked.title}" on ` +
+            `${formatAppointmentTime(unbooked.startTime)} ` +
+            'was unbooked because the booking account ' +
+            'was deactivated by an administrator.'
+        });
+      }
+
+      // Remove the deleted user's existing login sessions
+      await mongoose.connection
+        .collection('sessions')
+        .deleteMany({
+          session: {
+            $regex: `"user":"${user.id}"`
+          }
+        });
+
+      return res.json({
+        message: 'User account deactivated successfully.',
+        userId: user.id,
+        active: false,
+        cancelledAppointments: cancelledCount,
+        unbookedAppointments: unbookedCount
+      });
+
+    } catch (error) {
+      console.error('Error deactivating user:', error);
+
+      return res.status(500).json({
+        message: 'Unable to complete account deactivation.'
+      });
+    }
+  }
+);
 
 module.exports = router;

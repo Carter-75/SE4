@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Appointment = require('../models/appointment');
 const Notification = require('../models/notification');
+const User = require('../models/user');
 
 // Make sure the user is logged in
 function requireLogin(req, res, next) {
@@ -56,6 +57,16 @@ function createNotification(data) {
 
     return null;
   });
+}
+
+function formatAppointmentTime(date) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/Chicago',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  }).format(date);
 }
 
 function formatAppointmentTime(date) {
@@ -233,16 +244,23 @@ router.get('/mine', requireLogin, async (req, res, next) => {
 // Get all future appointment slots that are available
 router.get('/available', requireLogin, async (req, res, next) => {
   try {
+    const activeProviders = await User.find({
+      type: 'provider',
+      active: true,
+      _id: { $ne: req.user._id }
+    }).distinct('_id');
+
     const appointments = await Appointment.find({
       user: null,
-      status: { $ne: 'cancelled' },
-      provider: { $ne: req.user._id },
+      status: 'active',
+      provider: { $in: activeProviders },
       startTime: { $gt: new Date() }
     })
       .populate('provider', 'firstN lastN username serviceType')
       .sort({ startTime: 1 });
 
     res.json(appointments);
+
   } catch (error) {
     next(error);
   }
@@ -280,6 +298,18 @@ router.post(
         });
       }
 
+      // Make sure the appointment provider is still active
+      const activeProvider = await User.exists({
+        _id: requestedAppointment.provider,
+        type: 'provider',
+        active: true
+      });
+
+      if (!activeProvider) {
+        return res.status(409).json({
+          message: 'This appointment provider is no longer available.'
+        });
+      }
       // Check whether the user already has an overlapping booking.
       const conflictingBooking = await Appointment.findOne({
         $or: [{ provider: req.user._id }, { user: req.user._id }],

@@ -1,14 +1,8 @@
 <main class="users-page">
 
   <div class="search-container">
-    <input
-      type="search"
-      id="userSearch"
-      placeholder="Search by name..."
-      aria-label="Search by user name"
-      [value]="searchText"
-      (input)="onSearch($event)"
-    >
+    <input type="search" id="userSearch" placeholder="Search by name..." aria-label="Search by user name"
+      [value]="searchText" (input)="onSearch($event)">
   </div>
 
   <div class="filters">
@@ -17,8 +11,8 @@
 
       <div class="filter-icon">
         <svg viewBox="0 0 24 24">
-          <circle cx="12" cy="7" r="4"/>
-          <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+          <circle cx="12" cy="7" r="4" />
+          <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
         </svg>
       </div>
 
@@ -33,25 +27,62 @@
       </select>
 
     </div>
+    <div class="filter-group">
 
+      <label for="statusFilter">Account Status:</label>
+
+      <select id="statusFilter" aria-label="Filter by account status" [value]="accountStatus"
+        (change)="onStatusFilter($event)">
+        <option value="all">All Accounts</option>
+        <option value="active">Active Accounts</option>
+        <option value="deleted">Deleted Accounts</option>
+      </select>
+
+    </div>
   </div>
+
+  <p class="user-count" *ngIf="!isLoading && !errorMessage">
+    Showing {{ filteredUsers.length }} of {{ users.length }} users
+  </p>
 
   <div class="users-grid" id="usersGrid">
 
-    <div class="empty-state" *ngIf="filteredUsers.length === 0">
+    <!-- Loading state -->
+    <div class="empty-state" *ngIf="isLoading">
+      <h2>Loading users...</h2>
+    </div>
+
+    <!-- Error state -->
+    <div class="empty-state" *ngIf="!isLoading && errorMessage">
+      <h2>Unable to load users</h2>
+      <p>{{ errorMessage }}</p>
+    </div>
+
+    <!-- No registered users -->
+    <div class="empty-state" *ngIf="!isLoading && !errorMessage && users.length === 0">
       <h2>No users to display</h2>
     </div>
 
-    <div class="user-card" *ngFor="let user of filteredUsers">
+    <!-- No matching search results -->
+    <div class="empty-state" *ngIf="
+      !isLoading &&
+      !errorMessage &&
+      users.length > 0 &&
+      filteredUsers.length === 0
+    ">
+      <h2>No matching users</h2>
+      <p>Try a different name or category.</p>
+    </div>
+
+    <div class="user-card" *ngFor="let user of filteredUsers" [class.deleted-card]="!user.active">
 
       <div class="profile-circle">
 
-        <svg width="54" height="54" viewBox="0 0 24 24"
-             fill="none" stroke="#777" stroke-width="1.5">
+        <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="#777" stroke-width="1.5">
 
-          <circle cx="12" cy="8" r="4"/>
+          <circle cx="12" cy="8" r="4" />
 
-          <path d="M4 21v-2a8 8 0 0 1 16 0v2"/>
+          <path d="M4 21v-2a8 8 0 0 1 16 0v2" />
 
         </svg>
 
@@ -61,14 +92,28 @@
 
         <div class="user-details">
 
-          <strong>{{ user.name }}</strong>
+          <strong>{{ fullName(user) }}</strong>
 
           <span>{{ userType(user) }}</span>
 
+          <span class="account-status" [class.active-status]="user.active === true"
+            [class.deleted-status]="user.active === false">
+            {{ user.active ? 'Active' : 'Deleted' }}
+          </span>
+
         </div>
 
-        <button class="delete-button" type="button" (click)="deleteUser(user)">
-          Delete
+      </div>
+
+      <div class="user-actions">
+
+        <button class="details-button" type="button" (click)="viewDetails(user)">
+          View Details
+        </button>
+
+        <button *ngIf="user.active === true" class="delete-button" type="button" [disabled]="deletingUserId !== null"
+          (click)="deleteUser(user)">
+          {{ deletingUserId === user._id ? 'Deleting...' : 'Delete' }}
         </button>
 
       </div>
@@ -77,6 +122,79 @@
 
   </div>
 
-  <p id="statusMessage" role="status">{{ statusMessage }}</p>
+
+  <!-- Success message -->
+  <p id="statusMessage" role="status" *ngIf="statusMessage">
+    {{ statusMessage }}
+  </p>
+
+  <!-- Deletion error message -->
+  <p class="delete-error-message" role="alert" *ngIf="deleteErrorMessage">
+    {{ deleteErrorMessage }}
+  </p>
+
+  <!-- User details popup -->
+  <div class="details-overlay" *ngIf="selectedUser as user" (click)="closeDetails()">
+    <section class="details-modal" role="dialog" aria-modal="true" aria-labelledby="detailsTitle"
+      (click)="$event.stopPropagation()">
+
+      <div class="details-header">
+
+        <h2 id="detailsTitle">User Details</h2>
+
+        <button class="close-details-button" type="button" aria-label="Close user details" (click)="closeDetails()">
+          &times;
+        </button>
+
+      </div>
+
+      <div class="details-content">
+
+        <p>
+          <strong>First Name:</strong>
+          {{ user.firstN }}
+        </p>
+
+        <p>
+          <strong>Last Name:</strong>
+          {{ user.lastN }}
+        </p>
+
+        <p>
+          <strong>Username:</strong>
+          {{ user.username }}
+        </p>
+
+        <p>
+          <strong>Account Type:</strong>
+          {{ userType(user) }}
+        </p>
+
+        <p>
+          <strong>Account Status:</strong>
+          <span class="account-status" [class.active-status]="user.active" [class.deleted-status]="!user.active">
+            {{ user.active ? 'Active' : 'Deleted' }}
+          </span>
+        </p>
+
+        <p>
+          <strong>User ID:</strong>
+          {{ user._id }}
+        </p>
+
+        <p *ngIf="!user.active" class="deleted-account-note">
+          This account has been deactivated.
+          Account information and historical appointments
+          are retained in the database.
+        </p>
+
+      </div>
+
+      <button class="details-button" type="button" (click)="closeDetails()">
+        Close
+      </button>
+
+    </section>
+  </div>
 
 </main>
