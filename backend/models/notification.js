@@ -14,8 +14,7 @@ const notificationSchema = new mongoose.Schema({
   },
   appointment: { // Appointment the notification is associated with
     type: mongoose.Schema.Types.ObjectId,
-    ref: 'Appointment', // Reference to the Appointment model
-    required: true
+    ref: 'Appointment' // Reference to the Appointment model
   },
   timeSent: { // Time the notification was created and sent to users
     type: Date,

@@ -20,6 +20,7 @@ export class SettingsPageComponent implements OnInit {
   fromCustomer = false;
   backFallback = '/customer';
   today = '';
+  id = '';
   firstN = '';
   lastN = '';
   dob = '';
@@ -55,6 +56,7 @@ export class SettingsPageComponent implements OnInit {
       if (response.ok) {
         const user = await response.json();
         this.isProvider = user.type === 'provider';
+        this.id = user.id;
         this.firstN = user.firstN || '';
         this.lastN = user.lastN || '';
         this.dob = user.dob || '';
@@ -162,16 +164,52 @@ export class SettingsPageComponent implements OnInit {
     }
   }
 
-  // Sends a notification to administrators when a user requests that their account be deleted 
+  // Sends a notification to administrators when a user requests account deletion
   async requestDeletion() : Promise<void> {
     // Ask user to confirm the account deletion request
     if(!confirm('Are you sure you want to request that your account be deleted?')) {
       return;
     }
 
-    // Send notification to administrators
+    let statusMessage = '';
+    this.cdr.detectChanges();
 
-    // Display confirmation message for request
-    window.alert("Your request has been sent to an administrator for approval.");
+    // Send notification to administrators
+    try {
+      const response = await fetch(
+        `/api/auth/${encodeURIComponent(this.id)}/requestDeletion`,
+        {
+          method: 'POST',
+          credentials: 'include',
+        }
+      );
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => null);
+
+        statusMessage =
+          data?.message || 'Unable to send account deletion request. Please try again.';
+
+        this.cdr.detectChanges();
+
+        // Display the error in a popup
+        window.alert(statusMessage);
+
+        return;
+      }
+
+      // Display confirmation message to user when request is successfully sent
+      window.alert("Your request has been sent to an administrator for approval.");
+
+    } catch (error) {
+      console.error(error);
+
+      statusMessage = 'Unable to send account deletion request. Please try again.';
+
+      this.cdr.detectChanges();
+
+      // Display the error in a popup
+      window.alert(statusMessage);
+    }
   }
 }

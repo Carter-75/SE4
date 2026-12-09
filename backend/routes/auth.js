@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const passport = require('passport');
 const router = express.Router();
 const User = require('../models/user');
+const Notification = require('../models/notification');
 
 // Only return safe user information to the frontend.
 function publicUser(user) {
@@ -18,6 +19,33 @@ function publicUser(user) {
     qualifications: user.qualifications || '',
     active: user.active
   };
+}
+
+// Make sure the user is logged in
+function requireLogin(req, res, next) {
+  if (!req.isAuthenticated || !req.isAuthenticated()) {
+    return res.status(401).json({
+      message: 'Please log in first.'
+    });
+  }
+
+  next();
+}
+
+// Create and send a notification
+function createNotification(data) {
+  return Notification.create(data).catch(error => {
+    console.error('Failed to create notification:', error.message);
+
+    if (error.errInfo?.details) {
+      console.error(
+        'MongoDB validation details:',
+        JSON.stringify(error.errInfo.details, null, 2)
+      );
+    }
+
+    return null;
+  });
 }
 
 // --- Local Registration ---
@@ -393,6 +421,44 @@ router.post('/edit-account', async (req, res) => {
       message: 'Could not update account.'
     });
   }
+});
+
+router.post('/:id/requestDeletion', requireLogin, async (req, res, next) => {
+  try {
+    // Find user that requested deletion
+    const user = await User.findOne({
+      _id: req.params.id,
+      active: true
+    });
+
+    if(!user) {
+      return res.status(404).json({
+        message: 'User not found.'
+      });
+    }
+
+    // Find all admin in the system
+    const allAdmin = await User.find({
+      type: 'admin',
+      active: true
+    });
+
+    // Send notification to all admin
+    for (const admin of allAdmin) {
+      await createNotification({
+        user: admin._id,
+        kind: 'deletion',
+        message: `${user.username} requested account deletion.`
+      });
+    }
+    
+    res.json({
+      message: 'Account deletion request sent to all admin.',
+      user
+    });
+  } catch (error) {
+    next(error);
+  } 
 });
 
 module.exports = router;
