@@ -1,0 +1,255 @@
+<main class="history-page">
+
+    <app-back-button fallback="/provider"></app-back-button>
+
+    <!-- Page heading -->
+    <header class="page-header">
+        <h1>Appointment Reports</h1>
+        <p>View and analyze your appointments.</p>
+    </header>
+
+    <div class="history-layout">
+
+        <!-- LEFT SIDE: Appointment graph -->
+        <section class="graph-panel">
+
+            <h2>Appointment Overview</h2>
+
+            <p id="reportRange">
+                {{ reportRange }}
+            </p>
+
+            <div class="appointment-total">
+                <strong id="totalAppointments">
+                    {{ totalAppointments }}
+                </strong>
+                <span>Total Appointments</span>
+            </div>
+
+            <!-- Graph area -->
+            <div class="graph-container">
+
+                <!-- Loading message -->
+                <div *ngIf="isLoading" class="empty-message">
+                    Loading appointment data...
+                </div>
+
+                <!-- Backend error message -->
+                <div *ngIf="!isLoading && loadError" class="empty-message" role="alert">
+                    {{ loadError }}
+                </div>
+
+                <!-- Empty report message -->
+                <div *ngIf="!isLoading && !loadError && totalAppointments === 0" id="emptyMessage"
+                    class="empty-message">
+
+                    {{ appointments.length === 0
+                    ? 'No appointment data available.'
+                    : 'No appointments match the selected filters.' }}
+
+                </div>
+
+                <!-- Appointment graph -->
+                <svg *ngIf="!isLoading && !loadError && graphBars.length > 0" id="appointmentGraph"
+                    viewBox="0 0 800 450" role="img" aria-label="Appointment reports graph">
+
+                    <!-- Horizontal gridlines and Y-axis labels -->
+                    <g *ngFor="let tick of graphTicks">
+
+                        <line class="grid-line" [attr.x1]="chartLeft" [attr.x2]="chartRight" [attr.y1]="tick.y"
+                            [attr.y2]="tick.y" stroke="#dddddd">
+                        </line>
+
+                        <text class="axis-label" [attr.x]="chartLeft - 12" [attr.y]="tick.y + 5" text-anchor="end"
+                            font-size="14">
+                            {{ tick.value }}
+                        </text>
+
+                    </g>
+
+                    <!-- Vertical axis -->
+                    <line class="axis-line" [attr.x1]="chartLeft" [attr.x2]="chartLeft" [attr.y1]="chartTop"
+                        [attr.y2]="chartBottom" stroke="#555555">
+                    </line>
+
+                    <!-- Horizontal axis -->
+                    <line class="axis-line" [attr.x1]="chartLeft" [attr.x2]="chartRight" [attr.y1]="chartBottom"
+                        [attr.y2]="chartBottom" stroke="#555555">
+                    </line>
+
+                    <!-- Appointment bars -->
+                    <g *ngFor="let bar of graphBars">
+
+                        <rect class="graph-bar" [attr.x]="bar.x" [attr.y]="bar.y" [attr.width]="bar.width"
+                            [attr.height]="bar.height" (mouseenter)="showTooltip($event, bar.group)"
+                            (mousemove)="moveTooltip($event)" (mouseleave)="hideTooltip()">
+                        </rect>
+
+                        <!-- Appointment count above bar -->
+                        <text class="bar-label" [attr.x]="bar.labelX" [attr.y]="bar.y - 8" text-anchor="middle"
+                            font-size="14">
+                            {{ bar.count }}
+                        </text>
+
+                        <!-- Date label below bar -->
+                        <text class="axis-label" [attr.x]="bar.labelX" [attr.y]="chartBottom + 20"
+                            [attr.text-anchor]="rotateLabels ? 'end' : 'middle'" [attr.transform]="rotateLabels
+          ? 'rotate(-45 ' + bar.labelX + ' ' +
+            (chartBottom + 20) + ')'
+          : null" font-size="12">
+
+                            {{ bar.group.label }}
+
+                        </text>
+
+                    </g>
+
+                    <!-- X-axis title -->
+                    <text class="axis-title" x="420" y="440" text-anchor="middle" font-size="16">
+                        Appointment Date
+                    </text>
+
+                    <!-- Y-axis title -->
+                    <text class="axis-title" x="20" y="195" text-anchor="middle" transform="rotate(-90 20 195)"
+                        font-size="16">
+                        Number of Appointments
+                    </text>
+
+                </svg>
+
+            </div>
+
+            <p class="graph-instruction">
+                Hover over a bar to view associated users.
+            </p>
+
+        </section>
+
+        <!-- RIGHT SIDE: Filters -->
+        <aside class="filter-panel">
+
+            <!-- Service dropdown -->
+            <div class="filter-group">
+
+                <label for="serviceFilter">
+                    Appointment Type
+                </label>
+
+                <select id="serviceFilter" [value]="serviceFilter" (change)="onServiceChange($event)">
+
+                    <option value="all">All Services</option>
+                    <option value="medical">Medical</option>
+                    <option value="fitness">Fitness</option>
+                    <option value="beauty">Beauty</option>
+
+                </select>
+
+            </div>
+
+            <!-- Custom date range -->
+            <div class="filter-group">
+
+                <label>Date Range</label>
+
+                <div class="date-range">
+
+                    <div>
+                        <label for="startDate">From</label>
+
+                        <input type="date" id="startDate" lang="en-US" [value]="startDate"
+                            (change)="onStartDateChange($event)">
+                    </div>
+
+                    <div>
+                        <label for="endDate">To</label>
+
+                        <input type="date" id="endDate" lang="en-US" [value]="endDate"
+                            (change)="onEndDateChange($event)">
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Quick date selection -->
+            <div class="filter-group">
+
+                <label>Quick Sort</label>
+
+                <div class="quick-sort">
+
+                    <button type="button" [class.active]="selectedDays === 7" (click)="setDateRange(7)">
+                        Weekly
+                    </button>
+
+                    <button type="button" [class.active]="selectedDays === 30" (click)="setDateRange(30)">
+                        Monthly
+                    </button>
+
+                    <button type="button" [class.active]="selectedDays === 90" (click)="setDateRange(90)">
+                        Quarterly
+                    </button>
+
+                    <button type="button" [class.active]="selectedDays === 365" (click)="setDateRange(365)">
+                        Yearly
+                    </button>
+
+                </div>
+
+            </div>
+
+            <!-- Generate report -->
+            <button type="button" id="generateButton" [disabled]="isLoading || !!loadError" (click)="generateReport()">
+                Generate Report
+            </button>
+
+            <p id="errorMessage" role="alert">
+                {{ errorMessage }}
+            </p>
+
+            <p class="filter-instruction">
+                Select filters to customize your report.
+            </p>
+
+        </aside>
+
+    </div>
+
+</main>
+
+<!-- Graph tooltip -->
+<div id="graphTooltip" class="graph-tooltip" [hidden]="!tooltipVisible" [style.left.px]="tooltipX"
+    [style.top.px]="tooltipY">
+
+    <!-- Date or date range -->
+    <strong>{{ tooltipDate }}</strong>
+
+    <p>Appointments: {{ tooltipCount }}</p>
+
+    <!-- Associated customers -->
+    <strong>Customers</strong>
+
+    <ul *ngIf="tooltipCustomers.length > 0">
+        <li *ngFor="let customer of tooltipCustomers">
+            {{ customer }}
+        </li>
+    </ul>
+
+    <p *ngIf="tooltipCustomers.length === 0">
+        No associated customers.
+    </p>
+
+    <!-- Associated providers -->
+    <strong>Providers</strong>
+
+    <ul *ngIf="tooltipProviders.length > 0">
+        <li *ngFor="let provider of tooltipProviders">
+            {{ provider }}
+        </li>
+    </ul>
+
+    <p *ngIf="tooltipProviders.length === 0">
+        No associated providers.
+    </p>
+
+</div>

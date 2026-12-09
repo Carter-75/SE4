@@ -503,6 +503,27 @@ router.get('/admin/users', requireLogin, requireAdmin, async (req, res) => {
   }
 });
 
+// Get customer registration data for administrator reports
+router.get('/admin/reports/customers', requireLogin, requireAdmin, async (req, res) => {
+  try {
+    const customers = await User.find({
+      type: 'customer'
+    })
+      .select('_id createdAt')
+      .sort({ createdAt: 1 })
+      .lean();
+
+    return res.json(customers);
+
+  } catch (error) {
+    console.error('Error retrieving customer report data:', error);
+
+    return res.status(500).json({
+      message: 'Unable to retrieve customer report data.'
+    });
+  }
+});
+
 // --- Admin: Soft Delete User ---
 router.delete(
   '/admin/users/:id',

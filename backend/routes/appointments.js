@@ -27,7 +27,7 @@ function requireProvider(req, res, next) {
 }
 
 function requireAdmin(req, res, next) {
-  if (req.user.type !== 'admin') {
+  if (!req.user || req.user.type !== 'admin' || req.user.active !== true) {
     return res.status(403).json({
       message: 'Only administrators can access this resource.'
     });
@@ -57,16 +57,6 @@ function createNotification(data) {
 
     return null;
   });
-}
-
-function formatAppointmentTime(date) {
-  return new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Chicago',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit'
-  }).format(date);
 }
 
 function formatAppointmentTime(date) {
@@ -236,6 +226,42 @@ router.get('/mine', requireLogin, async (req, res, next) => {
       .sort({ startTime: 1 });
 
     res.json(appointments);
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get appointment report data for the authenticated provider
+router.get('/reports', requireLogin, requireProvider, async (req, res, next) => {
+  try {
+    const appointments = await Appointment.find({
+      provider: req.user._id
+    })
+      .select('_id category startTime user provider')
+      .populate('user', 'firstN lastN username')
+      .populate('provider', 'firstN lastN username')
+      .sort({ startTime: 1 })
+      .lean();
+
+    res.json(appointments);
+
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Get appointment report data for administrators
+router.get('/admin/reports', requireLogin, requireAdmin, async (req, res, next) => {
+  try {
+    const appointments = await Appointment.find({})
+      .select('_id category startTime user provider')
+      .populate('user', 'firstN lastN username')
+      .populate('provider', 'firstN lastN username')
+      .sort({ startTime: 1 })
+      .lean();
+
+    res.json(appointments);
+
   } catch (error) {
     next(error);
   }
