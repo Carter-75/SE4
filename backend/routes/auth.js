@@ -475,7 +475,7 @@ router.post('/:id/requestDeletion', requireLogin, async (req, res, next) => {
 
     res.json({
       message: 'Account deletion request sent to all admin.',
-      user
+      user: publicUser(user)
     });
   } catch (error) {
     next(error);
