@@ -19,19 +19,30 @@ function publicUser(user) {
     serviceType: user.serviceType,
     dob: user.dob ? user.dob.toISOString().slice(0, 10) : '',
     qualifications: user.qualifications || '',
+    timezone: user.timezone || 'America/Chicago',
     active: user.active
   };
 }
 
 // Format appointment times for notifications
-function formatAppointmentTime(date) {
+function formatAppointmentTime(date, timeZone = 'America/Chicago') {
   return new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Chicago',
+    timeZone,
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit'
   }).format(date);
+}
+
+async function userTimeZone(userId) {
+  if (!userId) {
+    return 'America/Chicago';
+  }
+
+  const found = await User.findById(userId).select('timezone');
+
+  return found && found.timezone ? found.timezone : 'America/Chicago';
 }
 
 // Make sure the user is logged in
@@ -359,7 +370,7 @@ router.post('/edit-account', async (req, res) => {
 
   try {
     const user = req.user;
-    const { firstN, lastN, dob, qualifications } = req.body;
+    const { firstN, lastN, dob, qualifications, timezone } = req.body;
     const updates = {};
 
     if (firstN !== undefined) {
@@ -417,6 +428,26 @@ router.post('/edit-account', async (req, res) => {
       }
 
       updates.qualifications = qualifications.trim();
+    }
+
+    if (timezone !== undefined) {
+      let validTimezone = typeof timezone === 'string' && timezone.length > 0;
+
+      if (validTimezone) {
+        try {
+          new Intl.DateTimeFormat('en-US', { timeZone: timezone });
+        } catch {
+          validTimezone = false;
+        }
+      }
+
+      if (!validTimezone) {
+        return res.status(400).json({
+          message: 'Please choose a valid timezone.'
+        });
+      }
+
+      updates.timezone = timezone;
     }
 
     if (Object.keys(updates).length === 0) {
@@ -602,7 +633,7 @@ router.delete(
             kind: 'cancelled',
             message:
               `"${cancelled.title}" on ` +
-              `${formatAppointmentTime(cancelled.startTime)} ` +
+              `${formatAppointmentTime(cancelled.startTime, await userTimeZone(cancelled.user))} ` +
               'was cancelled because the provider account ' +
               'was deactivated by an administrator.'
           });
@@ -652,7 +683,7 @@ router.delete(
           kind: 'unbooked',
           message:
             `"${unbooked.title}" on ` +
-            `${formatAppointmentTime(unbooked.startTime)} ` +
+            `${formatAppointmentTime(unbooked.startTime, await userTimeZone(unbooked.provider))} ` +
             'was unbooked because the booking account ' +
             'was deactivated by an administrator.'
         });

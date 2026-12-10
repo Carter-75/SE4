@@ -33,6 +33,7 @@ interface Appointment {
 export class AdminViewAppComponent implements OnInit {
     private cdr = inject(ChangeDetectorRef);
     private router = inject(Router);
+    timeZone = 'America/Chicago';
     adminName = '';
     appointments: Appointment[] = [];
     loading = true;
@@ -60,6 +61,7 @@ export class AdminViewAppComponent implements OnInit {
             }
 
             const user = await response.json();
+            this.timeZone = user.timezone || 'America/Chicago';
 
             const firstName = user.firstN || '';
             const lastName = user.lastN || '';
@@ -150,7 +152,7 @@ export class AdminViewAppComponent implements OnInit {
 
     formatDate(date: string): string {
         return new Date(date).toLocaleDateString('en-US', {
-            timeZone: 'America/Chicago',
+            timeZone: this.timeZone,
             month: 'short',
             day: 'numeric',
             year: 'numeric'
@@ -159,7 +161,7 @@ export class AdminViewAppComponent implements OnInit {
 
     formatTime(date: string): string {
         return new Date(date).toLocaleTimeString('en-US', {
-            timeZone: 'America/Chicago',
+            timeZone: this.timeZone,
             hour: 'numeric',
             minute: '2-digit'
         });
@@ -175,7 +177,7 @@ export class AdminViewAppComponent implements OnInit {
         // Convert the appointment date to YYYY-MM-DD
         // using the application's Chicago timezone.
         const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone: 'America/Chicago',
+            timeZone: this.timeZone,
             year: 'numeric',
             month: '2-digit',
             day: '2-digit'

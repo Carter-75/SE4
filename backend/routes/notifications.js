@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Notification = require('../models/notification');
 const Appointment = require('../models/appointment');
+const User = require('../models/user');
 
 function requireLogin(req, res, next) {
   if (!req.isAuthenticated || !req.isAuthenticated()) {
@@ -13,14 +14,24 @@ function requireLogin(req, res, next) {
   next();
 }
 
-function formatAppointmentTime(date) {
+function formatAppointmentTime(date, timeZone = 'America/Chicago') {
   return new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Chicago',
+    timeZone,
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit'
   }).format(date);
+}
+
+async function userTimeZone(userId) {
+  if (!userId) {
+    return 'America/Chicago';
+  }
+
+  const found = await User.findById(userId).select('timezone');
+
+  return found && found.timezone ? found.timezone : 'America/Chicago';
 }
 
 router.get('/', requireLogin, async (req, res, next) => {
@@ -131,7 +142,8 @@ router.get('/reminders/run', async (req, res, next) => {
     let created = 0;
 
     for (const appointment of appointments) {
-      const message = `Reminder: "${appointment.title}" is coming up on ${formatAppointmentTime(appointment.startTime)}.`;
+      const customerMessage = `Reminder: "${appointment.title}" is coming up on ${formatAppointmentTime(appointment.startTime, await userTimeZone(appointment.user))}.`;
+      const providerMessage = `Reminder: "${appointment.title}" is coming up on ${formatAppointmentTime(appointment.startTime, await userTimeZone(appointment.provider))}.`;
 
       const customerReminder = await Notification.findOne({
         appointment: appointment._id,
@@ -144,7 +156,7 @@ router.get('/reminders/run', async (req, res, next) => {
           user: appointment.user,
           appointment: appointment._id,
           kind: 'reminder',
-          message
+          message: customerMessage
         });
         created += 1;
       }
@@ -160,7 +172,7 @@ router.get('/reminders/run', async (req, res, next) => {
           provider: appointment.provider,
           appointment: appointment._id,
           kind: 'reminder',
-          message
+          message: providerMessage
         });
         created += 1;
       }

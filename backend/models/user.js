@@ -58,6 +58,11 @@ const userSchema = new mongoose.Schema({
     enum: ['beauty', 'fitness', 'medical'],
     trim: true,
     default: []
+  },
+  timezone: {
+    type: String,
+    trim: true,
+    default: 'America/Chicago'
   }
 });
 

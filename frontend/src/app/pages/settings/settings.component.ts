@@ -25,6 +25,17 @@ export class SettingsPageComponent implements OnInit {
   lastN = '';
   dob = '';
   qualifications = '';
+  timezone = 'America/Chicago';
+  timezones = [
+    'America/New_York',
+    'America/Chicago',
+    'America/Denver',
+    'America/Phoenix',
+    'America/Los_Angeles',
+    'America/Anchorage',
+    'Pacific/Honolulu',
+    'UTC',
+  ];
   serviceTypes: string[] = [];
   newServiceType = 'beauty';
   accountStatus = '';
@@ -65,6 +76,7 @@ export class SettingsPageComponent implements OnInit {
         this.lastN = user.lastN || '';
         this.dob = user.dob || '';
         this.qualifications = user.qualifications || '';
+        this.timezone = user.timezone || 'America/Chicago';
         this.serviceTypes = Array.isArray(user.serviceType)
           ? user.serviceType
           : [];
@@ -84,6 +96,7 @@ export class SettingsPageComponent implements OnInit {
       firstN: this.firstN,
       lastN: this.lastN,
       dob: this.dob,
+      timezone: this.timezone,
     };
 
     if (this.isProvider) {

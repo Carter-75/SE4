@@ -20,6 +20,7 @@ interface NotificationItem {
 export class NotificationsPageComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
+  timeZone = 'America/Chicago';
   notifications: NotificationItem[] = [];
 
   constructor() {
@@ -27,7 +28,22 @@ export class NotificationsPageComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
+    await this.loadTimeZone();
     await this.loadNotifications();
+  }
+
+  private async loadTimeZone(): Promise<void> {
+    try {
+      const response = await fetch('/api/auth/user', {
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        const user = await response.json();
+        this.timeZone = user.timezone || 'America/Chicago';
+      }
+    } catch {
+    }
   }
 
   get hasUnread(): boolean {
@@ -130,7 +146,7 @@ export class NotificationsPageComponent implements OnInit {
 
   formatSent(timeSent: string): string {
     return new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/Chicago',
+      timeZone: this.timeZone,
       month: 'numeric',
       day: 'numeric',
       year: 'numeric',

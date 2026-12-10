@@ -20,6 +20,11 @@
     <label *ngIf="isProvider">Qualifications
       <input type="text" name="qualifications" [(ngModel)]="qualifications">
     </label>
+    <label>Timezone
+      <select name="timezone" [(ngModel)]="timezone">
+        <option *ngFor="let zone of timezones" [value]="zone">{{ zone }}</option>
+      </select>
+    </label>
     <button type="submit">Save changes</button>
     <p role="status" [style.color]="accountError ? 'red' : 'black'" *ngIf="accountStatus">{{ accountStatus }}</p>
   </form>

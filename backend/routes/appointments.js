@@ -59,9 +59,9 @@ function createNotification(data) {
   });
 }
 
-function formatAppointmentTime(date) {
+function formatAppointmentTime(date, timeZone = 'America/Chicago') {
   return new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Chicago',
+    timeZone,
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
@@ -69,14 +69,24 @@ function formatAppointmentTime(date) {
   }).format(date);
 }
 
-function centralTimeToUTC(date, time) {
+async function userTimeZone(userId) {
+  if (!userId) {
+    return 'America/Chicago';
+  }
+
+  const found = await User.findById(userId).select('timezone');
+
+  return found && found.timezone ? found.timezone : 'America/Chicago';
+}
+
+function centralTimeToUTC(date, time, timeZone = 'America/Chicago') {
   const [year, month, day] = date.split('-').map(Number);
   const [hour, minute] = time.split(':').map(Number);
 
   const desiredUTC = Date.UTC(year, month - 1, day, hour, minute);
 
   const formatter = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Chicago',
+    timeZone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -158,8 +168,8 @@ router.post(
         });
       }
       // Combine the selected date and times.
-      const start = centralTimeToUTC(date, startTime);
-      const end = centralTimeToUTC(date, endTime);
+      const start = centralTimeToUTC(date, startTime, req.user.timezone || 'America/Chicago');
+      const end = centralTimeToUTC(date, endTime, req.user.timezone || 'America/Chicago');
 
       if (
         Number.isNaN(start.getTime()) ||
@@ -363,7 +373,7 @@ router.post(
           new: true,
           runValidators: true
         }
-      ).populate('provider', 'firstN lastN username serviceType');
+      ).populate('provider', 'firstN lastN username serviceType timezone');
 
       if (!appointment) {
         return res.status(409).json({
@@ -375,7 +385,7 @@ router.post(
         provider: appointment.provider._id,
         appointment: appointment._id,
         kind: 'booked',
-        message: `"${appointment.title}" was booked for ${formatAppointmentTime(appointment.startTime)}.`
+        message: `"${appointment.title}" was booked for ${formatAppointmentTime(appointment.startTime, appointment.provider.timezone || 'America/Chicago')}.`
       });
 
       res.json({
@@ -417,7 +427,7 @@ router.post('/:id/unbook', requireLogin, async (req, res, next) => {
       provider: appointment.provider,
       appointment: appointment._id,
       kind: 'unbooked',
-      message: `"${appointment.title}" on ${formatAppointmentTime(appointment.startTime)} was unbooked and is open again.`
+      message: `"${appointment.title}" on ${formatAppointmentTime(appointment.startTime, await userTimeZone(appointment.provider))} was unbooked and is open again.`
     });
 
     res.json({
@@ -470,7 +480,7 @@ router.post(
           user: booker,
           appointment: appointment._id,
           kind: 'cancelled',
-          message: `"${appointment.title}" on ${formatAppointmentTime(appointment.startTime)} was cancelled by an administrator.`
+          message: `"${appointment.title}" on ${formatAppointmentTime(appointment.startTime, await userTimeZone(booker))} was cancelled by an administrator.`
         });
       }
 
@@ -480,7 +490,7 @@ router.post(
           provider,
           appointment: appointment._id,
           kind: 'cancelled',
-          message: `"${appointment.title}" on ${formatAppointmentTime(appointment.startTime)} was cancelled by an administrator.`
+          message: `"${appointment.title}" on ${formatAppointmentTime(appointment.startTime, await userTimeZone(provider))} was cancelled by an administrator.`
         });
       }
 
@@ -524,7 +534,7 @@ router.post('/:id/cancel', requireLogin, async (req, res, next) => {
         user: booker,
         appointment: appointment._id,
         kind: 'cancelled',
-        message: `"${appointment.title}" on ${formatAppointmentTime(appointment.startTime)} was cancelled by the provider.`
+        message: `"${appointment.title}" on ${formatAppointmentTime(appointment.startTime, await userTimeZone(booker))} was cancelled by the provider.`
       });
     }
 

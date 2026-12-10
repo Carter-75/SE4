@@ -72,6 +72,8 @@ interface GraphTick {
 export class AdminAppointmentHistoryPageComponent implements OnInit {
     private cdr = inject(ChangeDetectorRef);
 
+    timeZone = 'America/Chicago';
+
     // Appointment data
     appointments: ReportAppointment[] = [];
     filteredAppointments: ReportAppointment[] = [];
@@ -130,6 +132,7 @@ export class AdminAppointmentHistoryPageComponent implements OnInit {
         this.setDateRange(7);
 
         await Promise.all([
+            this.loadTimeZone(),
             this.loadAppointments(),
             this.loadCustomers()
         ]);
@@ -141,6 +144,20 @@ export class AdminAppointmentHistoryPageComponent implements OnInit {
         }
 
         this.cdr.markForCheck();
+    }
+
+private async loadTimeZone(): Promise<void> {
+        try {
+            const response = await fetch('/api/auth/user', {
+                credentials: 'include'
+            });
+
+            if (response.ok) {
+                const user = await response.json();
+                this.timeZone = user.timezone || 'America/Chicago';
+            }
+        } catch {
+        }
     }
 
     async loadAppointments(): Promise<void> {
@@ -246,7 +263,7 @@ export class AdminAppointmentHistoryPageComponent implements OnInit {
     }
     private formatDate(date: Date): string {
         const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone: 'America/Chicago',
+            timeZone: this.timeZone,
             year: 'numeric',
             month: '2-digit',
             day: '2-digit'

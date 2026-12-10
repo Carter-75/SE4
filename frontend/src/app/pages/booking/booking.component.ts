@@ -55,6 +55,7 @@ export class BookingPageComponent implements OnInit {
   bookingStatus = '';
   bookingError = false;
   bookingSummary = '';
+  timeZone = 'America/Chicago';
 
   constructor() {
     this.title.setTitle('Book an appointment');
@@ -66,7 +67,23 @@ export class BookingPageComponent implements OnInit {
     this.selectedMonth =
       `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
+    this.loadTimeZone();
     this.loadAppointments();
+  }
+
+  private async loadTimeZone(): Promise<void> {
+    try {
+      const response = await fetch('/api/auth/user', {
+        credentials: 'include',
+      });
+
+      if (response.ok) {
+        const user = await response.json();
+        this.timeZone = user.timezone || 'America/Chicago';
+        this.cdr.detectChanges();
+      }
+    } catch {
+    }
   }
 
   async loadAppointments(): Promise<void> {
@@ -295,7 +312,7 @@ export class BookingPageComponent implements OnInit {
 
   getDateKey(dateValue: string): string {
     const parts = new Intl.DateTimeFormat('en-US', {
-      timeZone: 'America/Chicago',
+      timeZone: this.timeZone,
       year: 'numeric',
       month: '2-digit',
       day: '2-digit',
@@ -310,7 +327,7 @@ export class BookingPageComponent implements OnInit {
 
   formatTime(dateValue: string): string {
     return new Date(dateValue).toLocaleTimeString('en-US', {
-      timeZone: 'America/Chicago',
+      timeZone: this.timeZone,
       hour: 'numeric',
       minute: '2-digit',
     });

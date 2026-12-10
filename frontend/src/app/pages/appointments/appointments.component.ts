@@ -37,6 +37,7 @@ interface AppointmentCard {
 export class AppointmentsPageComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 
+  timeZone = 'America/Chicago';
   appointments: AppointmentCard[] = [];
   loading = true;
   loadError = '';
@@ -69,6 +70,7 @@ export class AppointmentsPageComponent implements OnInit {
       }
 
       const me = await userResponse.json();
+      this.timeZone = me.timezone || 'America/Chicago';
 
       const response = await fetch('/api/appointments/mine', {
         credentials: 'include',
@@ -109,14 +111,14 @@ export class AppointmentsPageComponent implements OnInit {
     const category = (appointment.category || '').toLowerCase();
     const dateLabel =
       new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/Chicago',
+        timeZone: this.timeZone,
         month: 'long',
         day: 'numeric',
         year: 'numeric',
       }).format(start) +
       ' • ' +
       new Intl.DateTimeFormat('en-US', {
-        timeZone: 'America/Chicago',
+        timeZone: this.timeZone,
         hour: 'numeric',
         minute: '2-digit',
       }).format(start);
