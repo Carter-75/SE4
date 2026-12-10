@@ -1,5 +1,5 @@
 <main class="users-page">
-
+  <app-back-button fallback="/admin"></app-back-button>
   <div class="search-container">
     <input type="search" id="userSearch" placeholder="Search by name..." aria-label="Search by user name"
       [value]="searchText" (input)="onSearch($event)">

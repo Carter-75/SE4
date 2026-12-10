@@ -6,6 +6,8 @@ import {
   inject
 } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { BackButtonComponent } from '../../components/back-button/back-button.component';
+
 interface ControlUser {
   _id: string;
   firstN: string;
@@ -19,7 +21,7 @@ interface ControlUser {
 @Component({
   selector: 'app-user-control-page',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, BackButtonComponent],
   templateUrl: './user-control.component.html',
   styleUrl: './user-control.component.css',
 })
