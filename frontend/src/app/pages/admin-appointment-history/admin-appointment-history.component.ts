@@ -89,7 +89,7 @@ export class AdminAppointmentHistoryPageComponent implements OnInit {
     serviceFilter = 'all';
     startDate = '';
     endDate = '';
-    selectedDays: number | null = 7;
+    selectedPeriod: 'weekly' | 'monthly' | 'quarterly' | 'yearly' = 'weekly';
 
     // Report display
     totalAppointments = 0;
@@ -291,16 +291,42 @@ private async loadTimeZone(): Promise<void> {
 
         this.startDate = firstDay.toISOString().slice(0, 10);
         this.endDate = today;
-        this.selectedDays = days;
+    }
+    // Change the graph grouping without changing the date range.
+    setPeriod(
+        period: 'weekly' | 'monthly' | 'quarterly' | 'yearly'
+    ): void {
+
+        this.selectedPeriod = period;
+
+        this.generateReport();
+    }
+
+
+    // Determine the X-axis title.
+    get axisTitle(): string {
+
+        switch (this.selectedPeriod) {
+
+            case 'weekly':
+                return 'Appointment Week';
+
+            case 'monthly':
+                return 'Appointment Month';
+
+            case 'quarterly':
+                return 'Appointment Quarter';
+
+            case 'yearly':
+                return 'Appointment Year';
+        }
     }
     onStartDateChange(event: Event): void {
         this.startDate = (event.target as HTMLInputElement).value;
-        this.selectedDays = null;
     }
 
     onEndDateChange(event: Event): void {
         this.endDate = (event.target as HTMLInputElement).value;
-        this.selectedDays = null;
     }
     onServiceChange(event: Event): void {
         this.serviceFilter =
@@ -339,60 +365,181 @@ private async loadTimeZone(): Promise<void> {
 
         return result.toISOString().slice(0, 10);
     }
-
-    private daysBetween(start: string, end: string): number {
-        const startTime = new Date(start + 'T12:00:00Z').getTime();
-        const endTime = new Date(end + 'T12:00:00Z').getTime();
-
-        return Math.round(
-            (endTime - startTime) / 86400000
-        );
-    }
+    
+    // Group appointments into actual calendar periods.
     private groupAppointments(
         appointments: ReportAppointment[]
     ): AppointmentGroup[] {
 
-        const totalDays =
-            this.daysBetween(this.startDate, this.endDate) + 1;
-
-        const interval =
-            totalDays <= 14
-                ? 1
-                : Math.ceil(totalDays / 7);
-
         const groups: AppointmentGroup[] = [];
 
-        let currentDate = this.startDate;
+        // Convert the selected start date into a calendar date.
+        let current = new Date(
+            this.startDate + 'T12:00:00Z'
+        );
 
-        while (currentDate <= this.endDate) {
+        const last = new Date(
+            this.endDate + 'T12:00:00Z'
+        );
+
+
+        // Align the first group with its calendar period.
+        switch (this.selectedPeriod) {
+
+            case 'weekly':
+
+                // Each week begins on Monday.
+                const day = (current.getUTCDay() + 6) % 7;
+
+                current.setUTCDate(
+                    current.getUTCDate() - day
+                );
+
+                break;
+
+            case 'monthly':
+
+                // First day of the month.
+                current.setUTCDate(1);
+
+                break;
+
+            case 'quarterly':
+
+                // First day of the quarter.
+                current.setUTCDate(1);
+
+                current.setUTCMonth(
+                    Math.floor(current.getUTCMonth() / 3) * 3
+                );
+
+                break;
+
+            case 'yearly':
+
+                // January 1st.
+                current.setUTCMonth(0, 1);
+
+                break;
+        }
+
+
+        // Create a group for each calendar period.
+        while (current <= last) {
+
+            const next = new Date(current);
+
+            let label = '';
+
+
+            // Determine the next period and graph label.
+            switch (this.selectedPeriod) {
+
+                case 'weekly':
+
+                    next.setUTCDate(
+                        current.getUTCDate() + 7
+                    );
+
+                    label = this.displayDate(
+                        current.toISOString().slice(0, 10)
+                    );
+
+                    break;
+
+                case 'monthly':
+
+                    next.setUTCMonth(
+                        current.getUTCMonth() + 1
+                    );
+
+                    label = current.toLocaleDateString('en-US', {
+                        month: 'short',
+                        year: 'numeric',
+                        timeZone: 'UTC'
+                    });
+
+                    break;
+
+                case 'quarterly':
+
+                    next.setUTCMonth(
+                        current.getUTCMonth() + 3
+                    );
+
+                    const quarter =
+                        Math.floor(current.getUTCMonth() / 3) + 1;
+
+                    label =
+                        `Q${quarter} ${current.getUTCFullYear()}`;
+
+                    break;
+
+                case 'yearly':
+
+                    next.setUTCFullYear(
+                        current.getUTCFullYear() + 1
+                    );
+
+                    label = String(
+                        current.getUTCFullYear()
+                    );
+
+                    break;
+            }
+
+
+            // Find the beginning and end of this period.
+            let groupStart =
+                current.toISOString().slice(0, 10);
 
             let groupEnd = this.addDays(
-                currentDate,
-                interval - 1
+                next.toISOString().slice(0, 10),
+                -1
             );
 
+
+            // Keep appointments within the selected date range.
+            if (groupStart < this.startDate) {
+
+                groupStart = this.startDate;
+            }
+
             if (groupEnd > this.endDate) {
+
                 groupEnd = this.endDate;
             }
 
+
+            // Find appointments within this calendar period.
             const groupAppointments = appointments.filter(
                 appointment =>
-                    appointment.date >= currentDate &&
+                    appointment.date >= groupStart &&
                     appointment.date <= groupEnd
             );
 
+
+            // Store the group for the graph.
             groups.push({
-                from: currentDate,
+
+                from: groupStart,
+
                 to: groupEnd,
-                label: this.displayDate(currentDate),
+
+                label: label,
+
                 appointments: groupAppointments
+
             });
 
-            currentDate = this.addDays(groupEnd, 1);
+
+            // Move to the next calendar period.
+            current = next;
         }
 
         return groups;
     }
+
     private countNewCustomers(): number | null {
         if (!this.customersLoaded) {
             return null;

@@ -99,8 +99,11 @@
 
                     <!-- X-axis title -->
                     <text class="axis-title" x="420" y="440" text-anchor="middle" font-size="16">
-                        Appointment Date
+                    
+                        {{ axisTitle }}
+                    
                     </text>
+                    
 
                     <!-- Y-axis title -->
                     <text class="axis-title" x="20" y="195" text-anchor="middle" transform="rotate(-90 20 195)"
@@ -203,35 +206,42 @@
 
             </div>
 
-            <!-- Quick date selection -->
-            <div class="filter-group">
+            
+<!-- Calendar grouping selection -->
+<div class="filter-group">
 
-                <label>Quick Sort</label>
+    <label>Group By</label>
 
-                <div class="quick-sort">
+    <div class="quick-sort">
 
-                    <button type="button" data-days="7" [class.active]="selectedDays === 7" (click)="setDateRange(7)">
-                        Weekly
-                    </button>
+        <button type="button" [class.active]="selectedPeriod === 'weekly'" (click)="setPeriod('weekly')">
 
-                    <button type="button" data-days="30" [class.active]="selectedDays === 30"
-                        (click)="setDateRange(30)">
-                        Monthly
-                    </button>
+            Weekly
 
-                    <button type="button" data-days="90" [class.active]="selectedDays === 90"
-                        (click)="setDateRange(90)">
-                        Quarterly
-                    </button>
+        </button>
 
-                    <button type="button" data-days="365" [class.active]="selectedDays === 365"
-                        (click)="setDateRange(365)">
-                        Yearly
-                    </button>
+        <button type="button" [class.active]="selectedPeriod === 'monthly'" (click)="setPeriod('monthly')">
 
-                </div>
+            Monthly
 
-            </div>
+        </button>
+
+        <button type="button" [class.active]="selectedPeriod === 'quarterly'" (click)="setPeriod('quarterly')">
+
+            Quarterly
+
+        </button>
+
+        <button type="button" [class.active]="selectedPeriod === 'yearly'" (click)="setPeriod('yearly')">
+
+            Yearly
+
+        </button>
+
+    </div>
+
+</div>
+
 
             <!-- Generate report -->
             <button type="button" id="generateButton" [disabled]="isLoading || !!loadError" (click)="generateReport()">
