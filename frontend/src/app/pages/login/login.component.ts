@@ -80,9 +80,12 @@ export class LoginPageComponent {
         }
 
         if (!response.ok) {
+          const knownStatus = [400, 401, 403, 409].includes(response.status);
+
           throw new Error(
-            result.message ||
-            'Invalid username or password. Please try again.'
+            knownStatus && result.message
+              ? result.message
+              : 'Unable to connect to the server. Please try again.'
           );
         }
 
@@ -104,9 +107,11 @@ export class LoginPageComponent {
       console.error('Login error:', error);
 
       this.statusMessage =
-        error instanceof Error
-          ? error.message
-          : 'Unable to connect to the server. Please try again.';
+        error instanceof TypeError
+          ? 'Unable to connect to the server. Please try again.'
+          : error instanceof Error
+            ? error.message
+            : 'Unable to connect to the server. Please try again.';
 
     } finally {
       this.isLoading = false;

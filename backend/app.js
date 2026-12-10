@@ -162,7 +162,12 @@ app.use(
     store: mongoURI ? MongoStore.create({
       mongoUrl: mongoURI,
       dbName: process.env.PROJECT_NAME || 'appointment-booker',
-      touchAfter: 24 * 3600
+      touchAfter: 24 * 3600,
+      // Carter: The session store opens its own connection, so it needs the same timeouts as the main one or a slow database hangs login on a raw socket error.
+      mongoOptions: {
+        serverSelectionTimeoutMS: 5000,
+        connectTimeoutMS: 10000
+      }
     }) : undefined,
     cookie: {
       secure: isProd,

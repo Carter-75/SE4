@@ -47,7 +47,24 @@ router.get('/', requireLogin, async (req, res, next) => {
       .sort({ timeSent: -1 })
       .limit(50);
 
-    res.json(notifications);
+    // Carter: Read state is stored per side (readByUser and readByProvider), so each answer carries a plain read flag for whoever asked.
+    const result = notifications.map((notification) => {
+      const item = notification.toObject();
+      let read = true;
+
+      if (notification.user && notification.user.equals(req.user._id)) {
+        read = read && Boolean(notification.readByUser);
+      }
+
+      if (notification.provider && notification.provider.equals(req.user._id)) {
+        read = read && Boolean(notification.readByProvider);
+      }
+
+      item.read = read;
+      return item;
+    });
+
+    res.json(result);
   } catch (error) {
     next(error);
   }
@@ -56,11 +73,13 @@ router.get('/', requireLogin, async (req, res, next) => {
 router.post('/read-all', requireLogin, async (req, res, next) => {
   try {
     await Notification.updateMany(
-      {
-        $or: [{ user: req.user._id }, { provider: req.user._id }],
-        read: false
-      },
-      { $set: { read: true } }
+      { user: req.user._id },
+      { $set: { readByUser: true } }
+    );
+
+    await Notification.updateMany(
+      { provider: req.user._id },
+      { $set: { readByProvider: true } }
     );
 
     res.json({ message: 'All notifications marked as read.' });
@@ -82,10 +101,17 @@ router.post('/:id/read', requireLogin, async (req, res, next) => {
       });
     }
 
-    notification.read = true;
+    if (notification.user && notification.user.equals(req.user._id)) {
+      notification.readByUser = true;
+    }
+
+    if (notification.provider && notification.provider.equals(req.user._id)) {
+      notification.readByProvider = true;
+    }
+
     await notification.save();
 
-    res.json(notification);
+    res.json({ ...notification.toObject(), read: true });
   } catch (error) {
     next(error);
   }
