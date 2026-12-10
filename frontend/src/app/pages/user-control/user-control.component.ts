@@ -26,6 +26,7 @@ interface ControlUser {
   styleUrl: './user-control.component.css',
 })
 
+// Carter: I converted this page from Gandharv's standalone HTML into a real Angular page. Samantha later wired it to the live user data.
 export class UserControlPageComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 

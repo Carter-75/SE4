@@ -25,6 +25,7 @@ export class SettingsPageComponent implements OnInit {
   lastN = '';
   dob = '';
   qualifications = '';
+  // Carter: The zones the dropdown offers. All times for this user are shown in the zone they pick.
   timezone = 'America/Chicago';
   timezones = [
     'America/New_York',
@@ -68,6 +69,7 @@ export class SettingsPageComponent implements OnInit {
         const user = await response.json();
         this.isProvider = user.type === 'provider';
 
+        // Carter: Admins go back to the admin dashboard. I added this when I gave admins access to Settings.
         if (user.type === 'admin') {
           this.backFallback = '/admin';
         }
@@ -86,6 +88,7 @@ export class SettingsPageComponent implements OnInit {
     }
   }
 
+  // Carter: Sends the account fields to edit-account. Qualifications only goes for providers.
   async saveAccount(event: SubmitEvent): Promise<void> {
     event.preventDefault();
     this.accountStatus = '';

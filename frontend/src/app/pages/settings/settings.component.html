@@ -20,6 +20,7 @@
     <label *ngIf="isProvider">Qualifications
       <input type="text" name="qualifications" [(ngModel)]="qualifications">
     </label>
+    <!-- Carter: The timezone dropdown. The pick is saved on the account and used for all times. -->
     <label>Timezone
       <select name="timezone" [(ngModel)]="timezone">
         <option *ngFor="let zone of timezones" [value]="zone">{{ zone }}</option>

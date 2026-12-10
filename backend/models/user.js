@@ -59,6 +59,7 @@ const userSchema = new mongoose.Schema({
     trim: true,
     default: []
   },
+  // Carter: The user's timezone. Defaults to America/Chicago, which is what the whole app used before this setting existed.
   timezone: {
     type: String,
     trim: true,

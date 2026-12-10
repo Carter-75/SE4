@@ -148,6 +148,7 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(cookieParser());
 
+// Carter: Production will not start without a real SESSION_SECRET. The fallback secret is only for local development.
 if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
   throw new Error('SESSION_SECRET must be set when running in production.');
 }

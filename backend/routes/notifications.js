@@ -34,6 +34,7 @@ async function userTimeZone(userId) {
   return found && found.timezone ? found.timezone : 'America/Chicago';
 }
 
+// Carter: I built this backend. Each notification has a customer side and a provider side, each with its own read and shown flags.
 router.get('/', requireLogin, async (req, res, next) => {
   try {
     const notifications = await Notification.find({
@@ -90,6 +91,7 @@ router.post('/:id/read', requireLogin, async (req, res, next) => {
   }
 });
 
+// Carter: The delete button. It only hides the notification for the side that asked, the other person keeps theirs.
 router.post('/:id/hide', requireLogin, async (req, res, next) => {
   try {
     const notification = await Notification.findOne({
@@ -119,6 +121,7 @@ router.post('/:id/hide', requireLogin, async (req, res, next) => {
   }
 });
 
+// Carter: The daily reminder run, called by Vercel cron. Makes a reminder for the customer and the provider, each in their own timezone, and never makes the same one twice.
 router.get('/reminders/run', async (req, res, next) => {
   try {
     if (

@@ -90,6 +90,7 @@ export class RegisterPageComponent {
     
     
 
+    // Carter: The 8 character rule, checked here so the message shows right away. The backend checks it too.
     if (password.length < 8) {
       this.statusMessage = 'Password must be at least 8 characters.';
       return;

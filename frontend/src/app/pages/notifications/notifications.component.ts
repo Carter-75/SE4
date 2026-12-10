@@ -17,6 +17,7 @@ interface NotificationItem {
   imports: [NgForOf, NgIf, BackButtonComponent],
   templateUrl: './notifications.component.html',
 })
+// Carter: I moved notifications onto their own page here.
 export class NotificationsPageComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
 

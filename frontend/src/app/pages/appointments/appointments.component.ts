@@ -133,6 +133,7 @@ export class AppointmentsPageComponent implements OnInit {
         : '',
       dateLabel,
       timestamp: start.getTime(),
+      // Carter: Appointments over a day old are hidden, not deleted. The Show hidden button brings them back.
       hidden: start.getTime() < Date.now() - 24 * 60 * 60 * 1000,
     };
   }

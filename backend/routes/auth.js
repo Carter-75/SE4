@@ -155,12 +155,14 @@ router.post('/register', async (req, res) => {
       });
     }
 
+    // Carter: Passwords must be at least 8 characters. The register page checks this too.
     if (typeof password !== 'string' || password.length < 8) {
       return res.status(400).json({
         message: 'Password must be at least 8 characters.'
       });
     }
 
+    // Carter: I check email and username first so duplicates get a clear message instead of a database error.
     const existingUser = await User.findOne({
       email: normalizedEmail
     });
@@ -240,6 +242,7 @@ router.post('/login', (req, res, next) => {
     }
 
     try {
+      // Carter: The one session rule. I built the first version as a hard block. Samantha reworked it so the user can overwrite the old session instead.
       const sessions = mongoose.connection.collection('sessions');
 
       const sessionFilter = {
@@ -287,6 +290,7 @@ router.get('/user', (req, res) => {
 });
 
 // --- Logout ---
+// Carter: Logout destroys the session on the server and clears the cookie.
 router.post('/logout', (req, res, next) => {
   req.logout((err) => {
     if (err) return next(err);
@@ -304,6 +308,7 @@ router.post('/logout', (req, res, next) => {
   });
 });
 
+// Carter: I built this so providers can add a service type in Settings. It only adds, never removes.
 router.post('/service-types', async (req, res) => {
   if (!req.isAuthenticated()) {
     return res.status(401).json({
@@ -361,6 +366,7 @@ router.post('/service-types', async (req, res) => {
   }
 });
 
+// Carter: I built this for the Settings Edit Account form. It only changes the fields that were sent.
 router.post('/edit-account', async (req, res) => {
   if (!req.isAuthenticated()) {
     return res.status(401).json({
@@ -430,6 +436,7 @@ router.post('/edit-account', async (req, res) => {
       updates.qualifications = qualifications.trim();
     }
 
+    // Carter: Intl throws on a fake timezone, so a bad zone gets refused here instead of breaking time displays later.
     if (timezone !== undefined) {
       let validTimezone = typeof timezone === 'string' && timezone.length > 0;
 

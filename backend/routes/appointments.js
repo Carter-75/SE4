@@ -79,6 +79,7 @@ async function userTimeZone(userId) {
   return found && found.timezone ? found.timezone : 'America/Chicago';
 }
 
+// Carter: Turns a typed in date and time into UTC using the given timezone. Providers' slot times are read in their own timezone.
 function centralTimeToUTC(date, time, timeZone = 'America/Chicago') {
   const [year, month, day] = date.split('-').map(Number);
   const [hour, minute] = time.split(':').map(Number);
@@ -180,6 +181,7 @@ router.post(
           message: 'End time must be later than start time.'
         });
       }
+      // Carter: My conflict fix. This matches appointments where the person is the provider OR the booker, so nobody can double-book against themselves. Keep it the same as the booking check.
       const existingAppointment = await Appointment.findOne({
         $or: [{ provider: req.user._id }, { user: req.user._id }],
         status: { $ne: 'cancelled' },
@@ -232,6 +234,7 @@ router.get('/mine', requireLogin, async (req, res, next) => {
       $or: [{ user: req.user._id }, { provider: req.user._id }]
     })
       .populate('provider', 'firstN lastN username serviceType')
+      // Carter: I added dob and email here so providers can see who booked them. Only this route sends those fields.
       .populate('user', 'firstN lastN username dob email')
       .sort({ startTime: 1 });
 
@@ -347,6 +350,7 @@ router.post(
         });
       }
       // Check whether the user already has an overlapping booking.
+      // Carter: Same fix as the slot check above. Counts provider and booker appointments.
       const conflictingBooking = await Appointment.findOne({
         $or: [{ provider: req.user._id }, { user: req.user._id }],
         status: { $ne: 'cancelled' },
@@ -413,6 +417,7 @@ router.post('/:id/unbook', requireLogin, async (req, res, next) => {
       });
     }
 
+    // Carter: My 30 minute cutoff. No unbook or cancel inside 30 minutes of the start time.
     if (appointment.startTime.getTime() - Date.now() <= 30 * 60 * 1000) {
       return res.status(400).json({
         message: 'Appointments cannot be changed within 30 minutes of the start time.'

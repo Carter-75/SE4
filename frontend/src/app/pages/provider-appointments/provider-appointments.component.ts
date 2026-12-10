@@ -133,6 +133,7 @@ export class ProviderAppointmentsPageComponent implements OnInit {
         minute: '2-digit',
       }).format(start);
 
+    // Carter: The booked customer's email and dob, from the fields I added to the backend /mine route.
     const customerDobLabel = customer?.dob
       ? new Intl.DateTimeFormat('en-US', {
           timeZone: 'UTC',
@@ -155,6 +156,7 @@ export class ProviderAppointmentsPageComponent implements OnInit {
       dateLabel,
       timestamp: start.getTime(),
       status: appointment.status,
+      // Carter: Same hide rule as the customer page. Over a day old hides it, Show hidden brings it back.
       hidden: start.getTime() < Date.now() - 24 * 60 * 60 * 1000,
     };
   }
