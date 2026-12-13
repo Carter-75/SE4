@@ -22,7 +22,6 @@
               <h3>{{ appointment.title }}</h3>
               <p>{{ appointment.customerName }}</p>
               <p *ngIf="appointment.customerEmail">{{ appointment.customerEmail }}</p>
-              <p *ngIf="appointment.customerDobLabel">DOB: {{ appointment.customerDobLabel }}</p>
               <p>{{ appointment.dateLabel }}</p>
               <p class="appointment-category">{{ appointment.categoryLabel }}</p>
               <p *ngIf="appointment.status === 'cancelled'" class="cancelled-label"
@@ -53,7 +52,6 @@
               <h3>{{ appointment.title }}</h3>
               <p>{{ appointment.customerName }}</p>
               <p *ngIf="appointment.customerEmail">{{ appointment.customerEmail }}</p>
-              <p *ngIf="appointment.customerDobLabel">DOB: {{ appointment.customerDobLabel }}</p>
               <p>{{ appointment.dateLabel }}</p>
               <p class="appointment-category">{{ appointment.categoryLabel }}</p>
               <p *ngIf="appointment.status === 'cancelled'" class="cancelled-label">

@@ -428,3 +428,34 @@
     background-color: #FFF4E6;
     color: #9A571A;
 }
+.create-section {
+  margin: 16px 0;
+}
+
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+  max-width: 420px;
+}
+
+.account-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+
+.account-form input,
+.account-form select {
+  padding: 8px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+#createStatus {
+  color: #1a7f37;
+  margin-top: 10px;
+}

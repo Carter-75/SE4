@@ -42,6 +42,8 @@ export class AdminViewAppComponent implements OnInit {
     selectedService = 'all';
     selectedDate = '';
     cancellingId: string | null = null;
+    bookingId: string | null = null;
+    unbookingId: string | null = null;
 
     async ngOnInit(): Promise<void> {
         await Promise.all([
@@ -236,6 +238,136 @@ export class AdminViewAppComponent implements OnInit {
             );
         } finally {
             this.cancellingId = null;
+            this.cdr.detectChanges();
+        }
+    }
+
+    canBookAppointment(appointment: Appointment): boolean {
+        if (appointment.status !== 'active' || appointment.user) {
+            return false;
+        }
+
+        const startTime = new Date(appointment.startTime).getTime();
+
+        if (Number.isNaN(startTime)) {
+            return false;
+        }
+
+        return startTime > Date.now();
+    }
+
+    async bookAppointment(appointment: Appointment): Promise<void> {
+        if (this.bookingId !== null) {
+            return;
+        }
+
+        const confirmed = window.confirm(
+            `Book "${appointment.title}" for your admin account?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        this.bookingId = appointment._id;
+
+        try {
+            const response = await fetch(
+                `/api/appointments/${encodeURIComponent(appointment._id)}/book`,
+                {
+                    method: 'POST',
+                    credentials: 'include'
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || 'Failed to book appointment.'
+                );
+            }
+
+            await this.loadAppointments();
+
+            window.alert('Appointment booked successfully.');
+
+        } catch (error) {
+            console.error('Error booking appointment:', error);
+
+            window.alert(
+                error instanceof Error
+                    ? error.message
+                    : 'Unable to book appointment.'
+            );
+        } finally {
+            this.bookingId = null;
+            this.cdr.detectChanges();
+        }
+    }
+
+    canUnbookAppointment(appointment: Appointment): boolean {
+        if (appointment.status !== 'booked') {
+            return false;
+        }
+
+        const startTime = new Date(appointment.startTime).getTime();
+
+        if (Number.isNaN(startTime)) {
+            return false;
+        }
+
+        const thirtyMinutes = 30 * 60 * 1000;
+
+        return startTime - Date.now() > thirtyMinutes;
+    }
+
+    async unbookAppointment(appointment: Appointment): Promise<void> {
+        if (this.unbookingId !== null) {
+            return;
+        }
+
+        const confirmed = window.confirm(
+            `Are you sure you want to unbook "${appointment.title}"? The slot will open again.`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        this.unbookingId = appointment._id;
+
+        try {
+            const response = await fetch(
+                `/api/appointments/${encodeURIComponent(appointment._id)}/unbook`,
+                {
+                    method: 'POST',
+                    credentials: 'include'
+                }
+            );
+
+            const result = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    result.message || 'Failed to unbook appointment.'
+                );
+            }
+
+            await this.loadAppointments();
+
+            window.alert('Appointment unbooked successfully.');
+
+        } catch (error) {
+            console.error('Error unbooking appointment:', error);
+
+            window.alert(
+                error instanceof Error
+                    ? error.message
+                    : 'Unable to unbook appointment.'
+            );
+        } finally {
+            this.unbookingId = null;
             this.cdr.detectChanges();
         }
     }

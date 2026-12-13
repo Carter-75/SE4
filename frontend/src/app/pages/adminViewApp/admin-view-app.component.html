@@ -113,6 +113,18 @@
                         Status: {{ appointment.status }}
                     </span>
                 </div>
+                <button *ngIf="canBookAppointment(appointment)" type="button" class="cancel-button"
+                    [disabled]="bookingId !== null"
+                    title="Book this open slot for your admin account"
+                    (click)="bookAppointment(appointment)">
+                    {{ bookingId === appointment._id ? 'Booking...' : 'Book' }}
+                </button>
+                <button *ngIf="appointment.status === 'booked'" type="button" class="cancel-button"
+                    [disabled]="!canUnbookAppointment(appointment) || unbookingId !== null"
+                    [title]="!canUnbookAppointment(appointment) ? 'Cannot unbook appointments within 30 minutes of their start time.' : 'Unbook this appointment' "
+                    (click)="unbookAppointment(appointment)">
+                    {{ unbookingId === appointment._id ? 'Unbooking...' : 'Unbook' }}
+                </button>
                 <button *ngIf="appointment.status !== 'cancelled'" type="button" class="cancel-button"
                     [disabled]="!canCancelAppointment(appointment) || cancellingId !== null"
                     [title]="!canCancelAppointment(appointment) ? 'Cannot cancel appointments within 30 minutes of their start time.' : 'Cancel this appointment' "

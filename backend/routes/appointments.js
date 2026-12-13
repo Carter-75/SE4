@@ -36,9 +36,20 @@ function requireAdmin(req, res, next) {
 }
 
 function requireBooker(req, res, next) {
-  if (req.user.type !== 'customer' && req.user.type !== 'provider') {
+  if (req.user.type !== 'customer' && req.user.type !== 'provider' && req.user.type !== 'admin') {
     return res.status(403).json({
-      message: 'Only customers and providers can book appointments.'
+      message: 'Only customers, providers, and administrators can book appointments.'
+    });
+  }
+
+  next();
+}
+
+// Providers create their own slots; admins create slots for a chosen provider
+function requireProviderOrAdmin(req, res, next) {
+  if (req.user.type !== 'provider' && req.user.type !== 'admin') {
+    return res.status(403).json({
+      message: 'Only providers can create appointment slots.'
     });
   }
 
@@ -122,7 +133,7 @@ function centralTimeToUTC(date, time, timeZone = 'America/Chicago') {
 router.post(
   '/slots',
   requireLogin,
-  requireProvider,
+  requireProviderOrAdmin,
   async (req, res, next) => {
     try {
       const {
@@ -133,6 +144,29 @@ router.post(
         endTime,
         description
       } = req.body;
+
+      // An admin creates the slot for the provider they picked
+      let slotProvider = req.user;
+
+      if (req.user.type === 'admin') {
+        if (!req.body.providerId) {
+          return res.status(400).json({
+            message: 'Please choose a provider.'
+          });
+        }
+
+        slotProvider = await User.findOne({
+          _id: req.body.providerId,
+          type: 'provider',
+          active: true
+        });
+
+        if (!slotProvider) {
+          return res.status(404).json({
+            message: 'Provider not found.'
+          });
+        }
+      }
 
       if (
         !serviceType ||
@@ -155,7 +189,7 @@ router.post(
       }
 
       // Verify the provider is creating an appointment for their registered service type.
-      const registeredServiceTypes = req.user.serviceType;
+      const registeredServiceTypes = slotProvider.serviceType;
 
       if (
         !Array.isArray(registeredServiceTypes) ||
@@ -169,8 +203,8 @@ router.post(
         });
       }
       // Combine the selected date and times.
-      const start = centralTimeToUTC(date, startTime, req.user.timezone || 'America/Chicago');
-      const end = centralTimeToUTC(date, endTime, req.user.timezone || 'America/Chicago');
+      const start = centralTimeToUTC(date, startTime, slotProvider.timezone || 'America/Chicago');
+      const end = centralTimeToUTC(date, endTime, slotProvider.timezone || 'America/Chicago');
 
       if (
         Number.isNaN(start.getTime()) ||
@@ -183,7 +217,7 @@ router.post(
       }
       // Carter: My conflict fix. This matches appointments where the person is the provider OR the booker, so nobody can double-book against themselves. Keep it the same as the booking check.
       const existingAppointment = await Appointment.findOne({
-        $or: [{ provider: req.user._id }, { user: req.user._id }],
+        $or: [{ provider: slotProvider._id }, { user: slotProvider._id }],
         status: { $ne: 'cancelled' },
         startTime: { $lt: end },
         endTime: { $gt: start }
@@ -196,7 +230,7 @@ router.post(
       }
       const appointment = await Appointment.create({
         title: appointmentTitle.trim(),
-        provider: req.user._id,
+        provider: slotProvider._id,
         user: null,
         startTime: start,
         endTime: end,
@@ -235,7 +269,7 @@ router.get('/mine', requireLogin, async (req, res, next) => {
     })
       .populate('provider', 'firstN lastN username serviceType')
       // Carter: I added dob and email here so providers can see who booked them. Only this route sends those fields.
-      .populate('user', 'firstN lastN username dob email')
+      .populate('user', 'firstN lastN username email')
       .sort({ startTime: 1 });
 
     res.json(appointments);
@@ -300,6 +334,55 @@ router.get('/available', requireLogin, async (req, res, next) => {
 
     res.json(appointments);
 
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Search appointments by title text or by provider or booker name
+router.get('/search', requireLogin, async (req, res, next) => {
+  try {
+    const q = String(req.query.q || '').trim();
+    const category = String(req.query.category || '').trim().toLowerCase();
+
+    const filter = {};
+
+    if (['beauty', 'fitness', 'medical'].includes(category)) {
+      filter.category = category;
+    }
+
+    if (q) {
+      const pattern = new RegExp(
+        q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
+        'i'
+      );
+
+      const matchingUsers = await User.find({
+        $or: [
+          { username: pattern },
+          { firstN: pattern },
+          { lastN: pattern }
+        ]
+      })
+        .select('_id')
+        .lean();
+
+      const ids = matchingUsers.map(user => user._id);
+
+      filter.$or = [
+        { title: pattern },
+        { provider: { $in: ids } },
+        { user: { $in: ids } }
+      ];
+    }
+
+    const appointments = await Appointment.find(filter)
+      .sort({ startTime: 1 })
+      .limit(100)
+      .populate('provider', 'firstN lastN username serviceType')
+      .populate('user', 'firstN lastN username');
+
+    res.json(appointments);
   } catch (error) {
     next(error);
   }
@@ -405,9 +488,12 @@ router.post(
 // Unbook button: use in View Appointments code
 router.post('/:id/unbook', requireLogin, async (req, res, next) => {
   try {
+    // The booker unbooks their own appointment; an admin can unbook any
+    const isAdmin = req.user.type === 'admin';
+
     const appointment = await Appointment.findOne({
       _id: req.params.id,
-      user: req.user._id,
+      ...(isAdmin ? {} : { user: req.user._id }),
       status: 'booked'
     });
 
@@ -416,6 +502,8 @@ router.post('/:id/unbook', requireLogin, async (req, res, next) => {
         message: 'Booked appointment not found.'
       });
     }
+
+    const bookerId = appointment.user;
 
     // Carter: My 30 minute cutoff. No unbook or cancel inside 30 minutes of the start time.
     if (appointment.startTime.getTime() - Date.now() <= 30 * 60 * 1000) {
@@ -434,6 +522,16 @@ router.post('/:id/unbook', requireLogin, async (req, res, next) => {
       kind: 'unbooked',
       message: `"${appointment.title}" on ${formatAppointmentTime(appointment.startTime, await userTimeZone(appointment.provider))} was unbooked and is open again.`
     });
+
+    // If an admin unbooked someone else's appointment, tell the booker too
+    if (isAdmin && bookerId && String(bookerId) !== String(req.user._id)) {
+      await createNotification({
+        user: bookerId,
+        appointment: appointment._id,
+        kind: 'unbooked',
+        message: `"${appointment.title}" on ${formatAppointmentTime(appointment.startTime, await userTimeZone(bookerId))} was unbooked by an administrator.`
+      });
+    }
 
     res.json({
       message: 'Appointment unbooked successfully.',

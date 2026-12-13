@@ -5,6 +5,7 @@ import {
   OnInit,
   inject
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
 
@@ -16,12 +17,15 @@ interface ControlUser {
   type: string;
   serviceType?: string[] | string;
   active: boolean;
+  email?: string;
+  dob?: string;
+  qualifications?: string;
 }
 
 @Component({
   selector: 'app-user-control-page',
   standalone: true,
-  imports: [CommonModule, BackButtonComponent],
+  imports: [CommonModule, FormsModule, BackButtonComponent],
   templateUrl: './user-control.component.html',
   styleUrl: './user-control.component.css',
 })
@@ -40,6 +44,33 @@ export class UserControlPageComponent implements OnInit {
   deletingUserId: string | null = null;
   selectedUser: ControlUser | null = null;
   deleteErrorMessage = '';
+
+  showCreate = false;
+  creating = false;
+  createStatus = '';
+  createError = '';
+  createForm = {
+    username: '',
+    email: '',
+    password: '',
+    firstN: '',
+    lastN: '',
+    dob: '',
+    type: 'customer',
+    serviceType: 'beauty',
+    qualifications: ''
+  };
+
+  editingUser: ControlUser | null = null;
+  savingEdit = false;
+  editError = '';
+  editForm = {
+    firstN: '',
+    lastN: '',
+    dob: '',
+    qualifications: '',
+    serviceType: 'beauty'
+  };
 
   constructor() {
     inject(Title).setTitle('Admin - User Control');
@@ -183,6 +214,134 @@ export class UserControlPageComponent implements OnInit {
 
   closeDetails(): void {
     this.selectedUser = null;
+  }
+
+  toggleCreate(): void {
+    this.showCreate = !this.showCreate;
+    this.createStatus = '';
+    this.createError = '';
+  }
+
+  async createUser(): Promise<void> {
+    if (this.creating) {
+      return;
+    }
+
+    this.creating = true;
+    this.createStatus = '';
+    this.createError = '';
+
+    try {
+      const response = await fetch('/api/auth/admin/users', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(this.createForm)
+      });
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Unable to create the account.');
+      }
+
+      this.createStatus = `Account created for ${result.user.username}.`;
+      this.createForm = {
+        username: '',
+        email: '',
+        password: '',
+        firstN: '',
+        lastN: '',
+        dob: '',
+        type: 'customer',
+        serviceType: 'beauty',
+        qualifications: ''
+      };
+      this.showCreate = false;
+      await this.loadUsers();
+
+    } catch (error) {
+      this.createError =
+        error instanceof Error
+          ? error.message
+          : 'Unable to create the account.';
+    } finally {
+      this.creating = false;
+      this.cdr.markForCheck();
+    }
+  }
+
+  startEdit(user: ControlUser): void {
+    this.editingUser = user;
+    this.editError = '';
+    const services = Array.isArray(user.serviceType)
+      ? user.serviceType
+      : user.serviceType
+        ? [user.serviceType]
+        : [];
+    this.editForm = {
+      firstN: user.firstN || '',
+      lastN: user.lastN || '',
+      dob: user.dob ? String(user.dob).slice(0, 10) : '',
+      qualifications: user.qualifications || '',
+      serviceType: services[0] || 'beauty'
+    };
+  }
+
+  cancelEdit(): void {
+    this.editingUser = null;
+    this.editError = '';
+  }
+
+  async saveEdit(): Promise<void> {
+    if (!this.editingUser || this.savingEdit) {
+      return;
+    }
+
+    this.savingEdit = true;
+    this.editError = '';
+
+    try {
+      const body: Record<string, unknown> = {
+        firstN: this.editForm.firstN,
+        lastN: this.editForm.lastN,
+        dob: this.editForm.dob
+      };
+
+      if (this.editingUser.type === 'provider') {
+        body['qualifications'] = this.editForm.qualifications;
+        body['serviceType'] = [this.editForm.serviceType];
+      }
+
+      const response = await fetch(
+        `/api/auth/admin/users/${this.editingUser._id}/edit`,
+        {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }
+      );
+
+      const result = await response.json();
+
+      if (!response.ok) {
+        throw new Error(result.message || 'Unable to update the account.');
+      }
+
+      this.statusMessage = `Account updated for ${result.user.username}.`;
+      this.editingUser = null;
+      await this.loadUsers();
+
+    } catch (error) {
+      this.editError =
+        error instanceof Error
+          ? error.message
+          : 'Unable to update the account.';
+    } finally {
+      this.savingEdit = false;
+      this.cdr.markForCheck();
+    }
   }
 
   async deleteUser(user: ControlUser): Promise<void> {

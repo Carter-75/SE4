@@ -523,10 +523,8 @@ router.post('/:id/requestDeletion', requireLogin, async (req, res, next) => {
 //Admin search users
 router.get('/admin/users', requireLogin, requireAdmin, async (req, res) => {
   try {
-    const users = await User.find({
-      type: { $in: ['customer', 'provider'] }
-    })
-      .select('_id firstN lastN username type serviceType active')
+    const users = await User.find({})
+      .select('_id firstN lastN username type serviceType active email dob qualifications')
       .sort({ firstN: 1, lastN: 1 })
       .lean();
 
@@ -537,6 +535,240 @@ router.get('/admin/users', requireLogin, requireAdmin, async (req, res) => {
 
     return res.status(500).json({
       message: 'Unable to retrieve users.'
+    });
+  }
+});
+
+// Admin: create an account of any type from User Control
+router.post('/admin/users', requireLogin, requireAdmin, async (req, res) => {
+  try {
+    const {
+      email,
+      password,
+      firstN,
+      lastN,
+      username,
+      dob,
+      type,
+      serviceType,
+      qualifications
+    } = req.body;
+
+    if (
+      !email?.trim() ||
+      !password ||
+      !firstN?.trim() ||
+      !lastN?.trim() ||
+      !username?.trim() ||
+      !dob
+    ) {
+      return res.status(400).json({
+        message: 'Username, first name, last name, email, password, and date of birth are required.'
+      });
+    }
+
+    const accountType = type || 'customer';
+
+    if (!['customer', 'provider', 'admin'].includes(accountType)) {
+      return res.status(400).json({
+        message: 'Invalid account type.'
+      });
+    }
+
+    if (
+      typeof dob !== 'string' ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(dob)
+    ) {
+      return res.status(400).json({
+        message: 'Please provide a valid date of birth that is not in the future.'
+      });
+    }
+
+    const [year, month, day] = dob.split('-').map(Number);
+    const dobDate = new Date(Date.UTC(year, month - 1, day));
+
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+
+    if (
+      dobDate.getUTCFullYear() !== year ||
+      dobDate.getUTCMonth() !== month - 1 ||
+      dobDate.getUTCDate() !== day ||
+      dobDate > today
+    ) {
+      return res.status(400).json({
+        message: 'Please provide a valid date of birth that is not in the future.'
+      });
+    }
+
+    if (typeof password !== 'string' || password.length < 8) {
+      return res.status(400).json({
+        message: 'Password must be at least 8 characters.'
+      });
+    }
+
+    if (
+      accountType === 'provider' &&
+      (typeof serviceType !== 'string' || !serviceType.trim() || !qualifications?.trim())
+    ) {
+      return res.status(400).json({
+        message: 'Service type and qualifications are required for providers.'
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (await User.findOne({ email: normalizedEmail })) {
+      return res.status(409).json({
+        message: 'An account with this email already exists.'
+      });
+    }
+
+    const normalizedUsername = username.trim();
+
+    if (await User.findOne({ username: normalizedUsername })) {
+      return res.status(409).json({
+        message: 'This username is already taken.'
+      });
+    }
+
+    const user = await User.create({
+      email: normalizedEmail,
+      password,
+      username: normalizedUsername,
+      type: accountType,
+      firstN: firstN.trim(),
+      lastN: lastN.trim(),
+      dob: dobDate,
+      active: true,
+      serviceType: accountType === 'provider'
+        ? [serviceType.trim().toLowerCase()]
+        : [],
+      qualifications: accountType === 'provider'
+        ? qualifications.trim()
+        : ''
+    });
+
+    return res.status(201).json({
+      message: 'Account created.',
+      user: publicUser(user)
+    });
+
+  } catch (error) {
+    console.error('Error creating user:', error);
+
+    return res.status(500).json({
+      message: 'Unable to create the account.'
+    });
+  }
+});
+
+// Admin: edit any user's account details from User Control
+router.post('/admin/users/:id/edit', requireLogin, requireAdmin, async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        message: 'Invalid user ID.'
+      });
+    }
+
+    const user = await User.findById(req.params.id);
+
+    if (!user) {
+      return res.status(404).json({
+        message: 'User not found.'
+      });
+    }
+
+    const updates = {};
+
+    if (typeof req.body.firstN === 'string' && req.body.firstN.trim()) {
+      updates.firstN = req.body.firstN.trim();
+    }
+
+    if (typeof req.body.lastN === 'string' && req.body.lastN.trim()) {
+      updates.lastN = req.body.lastN.trim();
+    }
+
+    if (req.body.dob) {
+      if (
+        typeof req.body.dob !== 'string' ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(req.body.dob)
+      ) {
+        return res.status(400).json({
+          message: 'Please provide a valid date of birth that is not in the future.'
+        });
+      }
+
+      const [year, month, day] = req.body.dob.split('-').map(Number);
+      const dobDate = new Date(Date.UTC(year, month - 1, day));
+
+      const today = new Date();
+      today.setUTCHours(0, 0, 0, 0);
+
+      if (
+        dobDate.getUTCFullYear() !== year ||
+        dobDate.getUTCMonth() !== month - 1 ||
+        dobDate.getUTCDate() !== day ||
+        dobDate > today
+      ) {
+        return res.status(400).json({
+          message: 'Please provide a valid date of birth that is not in the future.'
+        });
+      }
+
+      updates.dob = dobDate;
+    }
+
+    if (user.type === 'provider') {
+      if (typeof req.body.qualifications === 'string') {
+        updates.qualifications = req.body.qualifications.trim();
+      }
+
+      if (req.body.serviceType !== undefined) {
+        const types = Array.isArray(req.body.serviceType)
+          ? req.body.serviceType
+          : [req.body.serviceType];
+
+        const cleaned = types
+          .filter(t => typeof t === 'string')
+          .map(t => t.trim().toLowerCase())
+          .filter(t => ['beauty', 'fitness', 'medical'].includes(t));
+
+        if (cleaned.length === 0) {
+          return res.status(400).json({
+            message: 'Please choose a valid service type.'
+          });
+        }
+
+        updates.serviceType = cleaned;
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        message: 'Nothing to update.'
+      });
+    }
+
+    await User.updateOne(
+      { _id: user._id },
+      { $set: updates },
+      { runValidators: true }
+    );
+
+    const updated = await User.findById(user._id);
+
+    return res.json({
+      message: 'Account updated.',
+      user: publicUser(updated)
+    });
+
+  } catch (error) {
+    console.error('Error editing user:', error);
+
+    return res.status(500).json({
+      message: 'Unable to update the account.'
     });
   }
 });
@@ -641,8 +873,7 @@ router.delete(
             message:
               `"${cancelled.title}" on ` +
               `${formatAppointmentTime(cancelled.startTime, await userTimeZone(cancelled.user))} ` +
-              'was cancelled because the provider account ' +
-              'was deactivated by an administrator.'
+              'was cancelled.'
           });
         }
       }
@@ -691,8 +922,7 @@ router.delete(
           message:
             `"${unbooked.title}" on ` +
             `${formatAppointmentTime(unbooked.startTime, await userTimeZone(unbooked.provider))} ` +
-            'was unbooked because the booking account ' +
-            'was deactivated by an administrator.'
+            'was unbooked.'
         });
       }
 

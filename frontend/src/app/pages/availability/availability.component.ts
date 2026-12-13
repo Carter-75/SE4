@@ -17,6 +17,14 @@ export class AvailabilityPageComponent implements OnInit {
   slotError = false;
   today = '';
   providerServiceTypes: string[] = [];
+  isAdmin = false;
+  providers: {
+    _id: string;
+    firstN: string;
+    lastN: string;
+    username: string;
+    serviceType?: string[] | string;
+  }[] = [];
 
   constructor() {
     inject(Title).setTitle('Set availability');
@@ -51,9 +59,48 @@ export class AvailabilityPageComponent implements OnInit {
           );
           this.cdr.detectChanges();
         }
+        if (user.type === 'admin') {
+          this.isAdmin = true;
+          await this.loadProviders();
+          this.cdr.detectChanges();
+        }
       }
     } catch {
     }
+  }
+
+  async loadProviders(): Promise<void> {
+    try {
+      const response = await fetch('/api/auth/admin/users', {
+        credentials: 'include',
+      });
+
+      if (!response.ok) {
+        return;
+      }
+
+      const users = await response.json();
+
+      this.providers = (Array.isArray(users) ? users : []).filter(
+        (user: { type?: string; active?: boolean }) =>
+          user.type === 'provider' && user.active === true
+      );
+    } catch {
+    }
+  }
+
+  onProviderChange(event: Event): void {
+    const providerId = (event.target as HTMLSelectElement).value;
+    const provider = this.providers.find(p => p._id === providerId);
+    const types = Array.isArray(provider?.serviceType)
+      ? provider.serviceType
+      : provider?.serviceType
+        ? [provider.serviceType]
+        : [];
+    this.providerServiceTypes = types.filter(
+      (type: unknown) => typeof type === 'string' && type
+    );
+    this.cdr.detectChanges();
   }
 
   async createSlot(event: SubmitEvent): Promise<void> {
@@ -96,6 +143,7 @@ export class AvailabilityPageComponent implements OnInit {
           startTime: formData.get('startTime'),
           endTime: formData.get('endTime'),
           description: formData.get('description'),
+          providerId: this.isAdmin ? formData.get('providerId') : undefined,
         }),
       });
 

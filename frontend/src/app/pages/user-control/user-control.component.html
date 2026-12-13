@@ -41,6 +41,56 @@
     </div>
   </div>
 
+  <div class="create-section">
+    <button class="details-button" type="button" (click)="toggleCreate()">
+      {{ showCreate ? 'Close create form' : 'Create account' }}
+    </button>
+
+    <form class="account-form" *ngIf="showCreate" (ngSubmit)="createUser()">
+      <label>Username
+        <input type="text" name="newUsername" required [(ngModel)]="createForm.username">
+      </label>
+      <label>Email
+        <input type="email" name="newEmail" required [(ngModel)]="createForm.email">
+      </label>
+      <label>Password
+        <input type="password" name="newPassword" required [(ngModel)]="createForm.password">
+      </label>
+      <label>First name
+        <input type="text" name="newFirstN" required [(ngModel)]="createForm.firstN">
+      </label>
+      <label>Last name
+        <input type="text" name="newLastN" required [(ngModel)]="createForm.lastN">
+      </label>
+      <label>Date of birth
+        <input type="date" name="newDob" required max="9999-12-31" [(ngModel)]="createForm.dob">
+      </label>
+      <label>Account type
+        <select name="newType" [(ngModel)]="createForm.type">
+          <option value="customer">Customer</option>
+          <option value="provider">Provider</option>
+          <option value="admin">Admin</option>
+        </select>
+      </label>
+      <label *ngIf="createForm.type === 'provider'">Service type
+        <select name="newServiceType" [(ngModel)]="createForm.serviceType">
+          <option value="beauty">Beauty</option>
+          <option value="fitness">Fitness</option>
+          <option value="medical">Medical</option>
+        </select>
+      </label>
+      <label *ngIf="createForm.type === 'provider'">Qualifications
+        <input type="text" name="newQualifications" [(ngModel)]="createForm.qualifications">
+      </label>
+      <button class="details-button" type="submit" [disabled]="creating">
+        {{ creating ? 'Creating...' : 'Create account' }}
+      </button>
+      <p class="delete-error-message" role="alert" *ngIf="createError">{{ createError }}</p>
+    </form>
+
+    <p id="createStatus" role="status" *ngIf="createStatus">{{ createStatus }}</p>
+  </div>
+
   <p class="user-count" *ngIf="!isLoading && !errorMessage">
     Showing {{ filteredUsers.length }} of {{ users.length }} users
   </p>
@@ -109,6 +159,10 @@
 
         <button class="details-button" type="button" (click)="viewDetails(user)">
           View Details
+        </button>
+
+        <button class="details-button" type="button" (click)="startEdit(user)">
+          Edit
         </button>
 
         <button *ngIf="user.active === true" class="delete-button" type="button" [disabled]="deletingUserId !== null"
@@ -193,6 +247,47 @@
       <button class="details-button" type="button" (click)="closeDetails()">
         Close
       </button>
+
+    </section>
+  </div>
+
+  <!-- Edit user popup -->
+  <div class="details-overlay" *ngIf="editingUser as user" (click)="cancelEdit()">
+    <section class="details-modal" role="dialog" aria-modal="true" aria-labelledby="editTitle"
+      (click)="$event.stopPropagation()">
+
+      <div class="details-header">
+        <h2 id="editTitle">Edit User</h2>
+        <button class="close-details-button" type="button" aria-label="Close edit form" (click)="cancelEdit()">
+          &times;
+        </button>
+      </div>
+
+      <form class="account-form" (ngSubmit)="saveEdit()">
+        <label>First name
+          <input type="text" name="editFirstN" required [(ngModel)]="editForm.firstN">
+        </label>
+        <label>Last name
+          <input type="text" name="editLastN" required [(ngModel)]="editForm.lastN">
+        </label>
+        <label>Date of birth
+          <input type="date" name="editDob" required max="9999-12-31" [(ngModel)]="editForm.dob">
+        </label>
+        <label *ngIf="user.type === 'provider'">Service type
+          <select name="editServiceType" [(ngModel)]="editForm.serviceType">
+            <option value="beauty">Beauty</option>
+            <option value="fitness">Fitness</option>
+            <option value="medical">Medical</option>
+          </select>
+        </label>
+        <label *ngIf="user.type === 'provider'">Qualifications
+          <input type="text" name="editQualifications" [(ngModel)]="editForm.qualifications">
+        </label>
+        <p class="delete-error-message" role="alert" *ngIf="editError">{{ editError }}</p>
+        <button class="details-button" type="submit" [disabled]="savingEdit">
+          {{ savingEdit ? 'Saving...' : 'Save changes' }}
+        </button>
+      </form>
 
     </section>
   </div>

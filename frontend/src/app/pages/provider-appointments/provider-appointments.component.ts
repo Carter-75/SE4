@@ -14,7 +14,6 @@ interface MineAppointment {
     firstN?: string;
     lastN?: string;
     username?: string;
-    dob?: string;
     email?: string;
   } | null;
 }
@@ -24,7 +23,6 @@ interface AppointmentCard {
   title: string;
   customerName: string;
   customerEmail: string;
-  customerDobLabel: string;
   category: string;
   categoryLabel: string;
   dateLabel: string;
@@ -133,22 +131,12 @@ export class ProviderAppointmentsPageComponent implements OnInit {
         minute: '2-digit',
       }).format(start);
 
-    // Carter: The booked customer's email and dob, from the fields I added to the backend /mine route.
-    const customerDobLabel = customer?.dob
-      ? new Intl.DateTimeFormat('en-US', {
-          timeZone: 'UTC',
-          month: 'long',
-          day: 'numeric',
-          year: 'numeric',
-        }).format(new Date(customer.dob))
-      : '';
-
+    // Carter: The booked customer's email, from the fields I added to the backend /mine route.
     return {
       id: appointment._id,
       title: appointment.title || 'Appointment',
       customerName,
       customerEmail: customer?.email || '',
-      customerDobLabel,
       category,
       categoryLabel: category
         ? category[0].toUpperCase() + category.slice(1)
