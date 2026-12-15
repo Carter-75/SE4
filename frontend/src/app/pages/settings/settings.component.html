@@ -1,3 +1,10 @@
+<!--
+  File: settings.component.html
+  Description: Settings page layout available to all users in the system.
+  Author: Gandharv Eadara, Charlie Vehige, and Carter Moyer
+  Date last modified: 12/15/2026
+-->
+
 <main class="settings-page">
   <app-back-button [fallback]="backFallback"></app-back-button>
   <button type="button" routerLink="/customer" *ngIf="isProvider && !fromCustomer">Customer view</button>
