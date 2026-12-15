@@ -1,3 +1,9 @@
+/*
+ * @file The model for appointment documents. Describes the fields for an appointment.
+ * @author Charlie Vehige
+ * Date last modified: 12/15/2026
+ */
+
 const mongoose = require('mongoose');
 
 const appointmentSchema = new mongoose.Schema({
