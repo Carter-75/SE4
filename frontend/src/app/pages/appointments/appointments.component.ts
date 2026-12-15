@@ -1,11 +1,10 @@
-/**
-  File: appointments.component.ts
-  Description: View Appointments page functionality
-  Author: Carter Moyer and Samantha Gooden
-  Date last modified: 12/15/2026
+
+/*
+ * @file Adds functionality to the customer View Appointments page.
+ * @author Carter Moyer
+ * Date last modified: 12/15/2026
  */
 
-// Angular dependencies for component initialization, forms, change detection, and page navigation
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';

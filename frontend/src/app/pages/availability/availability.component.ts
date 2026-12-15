@@ -1,11 +1,10 @@
-/**
-  File: availaability.component.ts
-  Description: Provider set appointment page functionality
-  Author: Carter Moyer and Samantha Gooden
-  Date last modified: 12/15/2026
+
+/*
+ * @file Adds functionality to the Set Availability page.
+ * @author Samantha Gooden and Carter Moyer
+ * Date last modified: 12/15/2026
  */
 
-// Angular dependencies for component initialization, forms, change detection, and page navigation
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';

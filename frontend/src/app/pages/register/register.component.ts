@@ -1,11 +1,10 @@
-/**
-  File: register.component.ts
-  Description: Registration page functionality
-  Author: Carter Moyer and Samantha Gooden
-  Date last modified: 12/15/2026
+
+/*
+ * @file Adds functionality to the Register page.
+ * @author Samantha Gooden and Carter Moyer
+ * Date last modified: 12/15/2026
  */
 
-// Angular dependencies for component initialization, forms, change detection, and page navigation
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';

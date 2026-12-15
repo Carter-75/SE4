@@ -1,8 +1,8 @@
-/**
-  File: customer.component.ts
-  Description: Customer dashboard page functionality
-  Author: Carter Moyer and Samantha Gooden
-  Date last modified: 12/15/2026
+
+/*
+ * @file Adds functionality to the Customer Dashboard.
+ * @author Samantha Gooden
+ * Date last modified: 12/15/2026
  */
 
 // Angular dependencies for component initialization, forms, change detection, and page navigation

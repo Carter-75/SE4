@@ -1,11 +1,10 @@
-/**
-  File: notifications.component.ts
-  Description: Notificatiosn page functionality
-  Author: Carter Moyer and Samantha Gooden
-  Date last modified: 12/15/2026
+
+/*
+ * @file Adds functionality to the Notifications page.
+ * @author Carter Moyer, Gandharv Eadara, and Charlie Vehige
+ * Date last modified: 12/15/2026
  */
 
-// Angular dependencies for component initialization, forms, change detection, and page navigation
 import { NgForOf, NgIf } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';

@@ -1,8 +1,8 @@
-/**
-  File: provider.component.ts
-  Description: Provider dashboard page functionality
-  Author: Carter Moyer and Samantha Gooden
-  Date last modified: 12/15/2026
+
+/*
+ * @file Adds functionality to the Service Provider Dashboard.
+ * @author Samantha Gooden and Carter Moyer
+ * Date last modified: 12/15/2026
  */
 
 // Angular dependencies for component initialization, forms, change detection, and page navigation

@@ -1,3 +1,9 @@
+/*
+ * @file The main backend app. Sets up the server, sessions, login, and the API routes.
+ * @author Carter Moyer and Samantha Gooden
+ * Date last modified: 12/15/2026
+ */
+
 // --- Environment and Dependencies ---
 const path = require('path');
 const fs = require('fs');

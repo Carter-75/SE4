@@ -1,11 +1,10 @@
-/**
-  File: user-control-component.ts
-  Description: Admin user control page functionality
-  Author: Carter Moyer and Samantha Gooden
-  Date last modified: 12/15/2026
+
+/*
+ * @file Adds functionality to the User Control page.
+ * @author Samantha Gooden and Carter Moyer
+ * Date last modified: 12/15/2026
  */
 
-// Angular dependencies for component initialization, forms, change detection, and page navigation
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,

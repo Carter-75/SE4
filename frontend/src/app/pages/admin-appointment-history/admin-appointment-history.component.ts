@@ -1,8 +1,8 @@
-/**
-  File: admin-appointment-history.component.ts
-  Description: Appointment History page functionality.
-  Author: Carter Moyer and Samantha Gooden
-  Date last modified: 12/15/2026
+
+/*
+ * @file Adds functionality to the Appointment History page.
+ * @author Samantha Gooden, Gandharv Eadara, and Carter Moyer
+ * Date last modified: 12/15/2026
  */
 
 import { CommonModule } from '@angular/common';
