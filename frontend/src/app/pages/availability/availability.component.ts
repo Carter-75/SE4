@@ -69,6 +69,7 @@ export class AvailabilityPageComponent implements OnInit {
     }
   }
 
+  // Carter: Admins pick a provider here and the service types follow that provider. The slot is created for the provider, not the admin.
   async loadProviders(): Promise<void> {
     try {
       const response = await fetch('/api/auth/admin/users', {

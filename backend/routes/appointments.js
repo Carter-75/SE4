@@ -35,6 +35,7 @@ function requireAdmin(req, res, next) {
   next();
 }
 
+// Carter: Admins can book too, not just customers and providers.
 function requireBooker(req, res, next) {
   if (req.user.type !== 'customer' && req.user.type !== 'provider' && req.user.type !== 'admin') {
     return res.status(403).json({
@@ -45,7 +46,7 @@ function requireBooker(req, res, next) {
   next();
 }
 
-// Providers create their own slots; admins create slots for a chosen provider
+// Carter: Providers create their own slots. Admins create slots for the provider they pick, using that provider's service types and timezone.
 function requireProviderOrAdmin(req, res, next) {
   if (req.user.type !== 'provider' && req.user.type !== 'admin') {
     return res.status(403).json({
@@ -145,7 +146,6 @@ router.post(
         description
       } = req.body;
 
-      // An admin creates the slot for the provider they picked
       let slotProvider = req.user;
 
       if (req.user.type === 'admin') {
@@ -268,7 +268,7 @@ router.get('/mine', requireLogin, async (req, res, next) => {
       $or: [{ user: req.user._id }, { provider: req.user._id }]
     })
       .populate('provider', 'firstN lastN username serviceType')
-      // Carter: I added dob and email here so providers can see who booked them. Only this route sends those fields.
+      // Carter: I added email here so providers can see who booked them. Only this route sends it. Date of birth was here too until I removed it after the final demo feedback.
       .populate('user', 'firstN lastN username email')
       .sort({ startTime: 1 });
 
@@ -339,7 +339,7 @@ router.get('/available', requireLogin, async (req, res, next) => {
   }
 });
 
-// Search appointments by title text or by provider or booker name
+// Carter: My search endpoint. Finds appointments by title or by provider or booker name, with an optional category filter.
 router.get('/search', requireLogin, async (req, res, next) => {
   try {
     const q = String(req.query.q || '').trim();
@@ -488,7 +488,7 @@ router.post(
 // Unbook button: use in View Appointments code
 router.post('/:id/unbook', requireLogin, async (req, res, next) => {
   try {
-    // The booker unbooks their own appointment; an admin can unbook any
+    // Carter: The booker unbooks their own appointment. An admin can unbook any booking.
     const isAdmin = req.user.type === 'admin';
 
     const appointment = await Appointment.findOne({
@@ -523,7 +523,7 @@ router.post('/:id/unbook', requireLogin, async (req, res, next) => {
       message: `"${appointment.title}" on ${formatAppointmentTime(appointment.startTime, await userTimeZone(appointment.provider))} was unbooked and is open again.`
     });
 
-    // If an admin unbooked someone else's appointment, tell the booker too
+    // Carter: If an admin unbooked someone else's appointment, the booker gets a note too.
     if (isAdmin && bookerId && String(bookerId) !== String(req.user._id)) {
       await createNotification({
         user: bookerId,

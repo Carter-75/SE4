@@ -256,6 +256,7 @@ export class AdminViewAppComponent implements OnInit {
         return startTime > Date.now();
     }
 
+    // Carter: Book in the Hub books the open slot for the signed-in admin, through the normal book endpoint.
     async bookAppointment(appointment: Appointment): Promise<void> {
         if (this.bookingId !== null) {
             return;
@@ -322,6 +323,7 @@ export class AdminViewAppComponent implements OnInit {
         return startTime - Date.now() > thirtyMinutes;
     }
 
+    // Carter: Unbook in the Hub uses the normal unbook endpoint. Admins can unbook anyone's booking.
     async unbookAppointment(appointment: Appointment): Promise<void> {
         if (this.unbookingId !== null) {
             return;

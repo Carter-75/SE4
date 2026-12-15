@@ -521,6 +521,7 @@ router.post('/:id/requestDeletion', requireLogin, async (req, res, next) => {
 });
 
 //Admin search users
+// Carter: This list includes admins now, so an admin created in User Control shows up and can be edited.
 router.get('/admin/users', requireLogin, requireAdmin, async (req, res) => {
   try {
     const users = await User.find({})
@@ -539,7 +540,7 @@ router.get('/admin/users', requireLogin, requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: create an account of any type from User Control
+// Carter: I built this so an admin can create an account of any type from User Control, including another admin. Same checks as register.
 router.post('/admin/users', requireLogin, requireAdmin, async (req, res) => {
   try {
     const {
@@ -663,7 +664,7 @@ router.post('/admin/users', requireLogin, requireAdmin, async (req, res) => {
   }
 });
 
-// Admin: edit any user's account details from User Control
+// Carter: I built this so an admin can edit any user's details from User Control.
 router.post('/admin/users/:id/edit', requireLogin, requireAdmin, async (req, res) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -865,6 +866,7 @@ router.delete(
         cancelledCount++;
 
         // Notify the customer if the appointment was booked
+        // Carter: The note just says cancelled now, with no reason. That was Professor Mao's feedback at the final demo.
         if (cancelled.user) {
           await createNotification({
             user: cancelled.user,
@@ -915,6 +917,7 @@ router.delete(
         unbookedCount++;
 
         // Notify the provider
+        // Carter: Same here. Just says unbooked, no reason.
         await createNotification({
           provider: unbooked.provider,
           appointment: unbooked._id,

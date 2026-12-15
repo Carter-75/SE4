@@ -222,6 +222,7 @@ export class UserControlPageComponent implements OnInit {
     this.createError = '';
   }
 
+  // Carter: The create form posts to my admin create endpoint. Any type, including admin.
   async createUser(): Promise<void> {
     if (this.creating) {
       return;
@@ -271,6 +272,7 @@ export class UserControlPageComponent implements OnInit {
     }
   }
 
+  // Carter: Edit fills the form with the user's current info and saves through my admin edit endpoint.
   startEdit(user: ControlUser): void {
     this.editingUser = user;
     this.editError = '';
