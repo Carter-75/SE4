@@ -86,6 +86,16 @@
         left: 1028px;
     }
 
+    .notifications {
+        top: 541px;
+        left: 566px;
+    }
+
+    .set-availability {
+        top: 541px;
+        left: 1028px;
+    }
+
     @media (max-width: 1100px) {
         .dashboard {
             min-height: 100vh;
