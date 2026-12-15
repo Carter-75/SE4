@@ -180,6 +180,11 @@ export class SettingsPageComponent implements OnInit {
     }
   }
 
+  // Open the user manual PDF in a new browser tab.
+  openUserManual(): void {
+    window.open('/documents/user-manual.pdf', '_blank', 'noopener,noreferrer');
+  }
+
   async logout(): Promise<void> {
     try {
       await fetch('/api/auth/logout', {
