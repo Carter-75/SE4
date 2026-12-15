@@ -1,3 +1,9 @@
+/*
+ * @file 
+ * @author Carter Moyer, Samantha Gooden, and Charlie Vehige
+ * Date last modified: 12/15/2026
+ */
+
 const express = require('express');
 const mongoose = require('mongoose');
 const passport = require('passport');
@@ -7,7 +13,9 @@ const Notification = require('../models/notification');
 const Appointment = require('../models/appointment');
 
 
-// Only return safe user information to the frontend.
+/* 
+ * Returns safe user information to the frontend.
+ */
 function publicUser(user) {
   return {
     id: user._id.toString(),
@@ -24,7 +32,9 @@ function publicUser(user) {
   };
 }
 
-// Format appointment times for notifications
+/*
+ * Formats appointment times for notifications.
+ */
 function formatAppointmentTime(date, timeZone = 'America/Chicago') {
   return new Intl.DateTimeFormat('en-US', {
     timeZone,
@@ -35,6 +45,9 @@ function formatAppointmentTime(date, timeZone = 'America/Chicago') {
   }).format(date);
 }
 
+/*
+ * Get the specified user's time zone.
+ */
 async function userTimeZone(userId) {
   if (!userId) {
     return 'America/Chicago';
@@ -45,7 +58,9 @@ async function userTimeZone(userId) {
   return found && found.timezone ? found.timezone : 'America/Chicago';
 }
 
-// Make sure the user is logged in
+/*
+ * Check to ensure the user is logged in.
+ */
 function requireLogin(req, res, next) {
   if (!req.isAuthenticated || !req.isAuthenticated()) {
     return res.status(401).json({
@@ -56,7 +71,9 @@ function requireLogin(req, res, next) {
   next();
 }
 
-// Make sure the user is an administrator
+/*
+ * Check to ensure the user is an administrator.
+ */
 function requireAdmin(req, res, next) {
   if (!req.user || req.user.type !== 'admin' || req.user.active != true) {
     return res.status(403).json({ message: 'Administrator access required.' });
@@ -64,7 +81,9 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-// Create and send a notification
+/*
+ * Creates and sends a notification.
+ */
 function createNotification(data) {
   return Notification.create(data).catch(error => {
     console.error('Failed to create notification:', error.message);
@@ -482,6 +501,9 @@ router.post('/edit-account', async (req, res) => {
   }
 });
 
+/*
+ * Send a notification to all admin in the system upon a user requesting account deletion.
+ */
 router.post('/:id/requestDeletion', requireLogin, async (req, res, next) => {
   try {
     // Find user that requested deletion
