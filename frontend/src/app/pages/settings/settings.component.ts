@@ -4,6 +4,7 @@
  * Date last modified: 12/15/2026
  */
 
+// Angular dependencies for component initialization, forms, change detection, and page navigation
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -11,6 +12,7 @@ import { Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
 
+// Connnects to HTML and CSS pages and Angular dependencies
 @Component({
   selector: 'app-settings-page',
   standalone: true,
@@ -193,9 +195,9 @@ export class SettingsPageComponent implements OnInit {
   /*
    * Sends a notification to administrators when a user requests account deletion.
    */
-  async requestDeletion() : Promise<void> {
+  async requestDeletion(): Promise<void> {
     // Ask user to confirm the account deletion request
-    if(!confirm('Are you sure you want to request that your account be deleted?')) {
+    if (!confirm('Are you sure you want to request that your account be deleted?')) {
       return;
     }
 

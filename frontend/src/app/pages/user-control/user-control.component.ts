@@ -1,3 +1,11 @@
+/**
+  File: user-control-component.ts
+  Description: Admin user control page functionality
+  Author: Carter Moyer and Samantha Gooden
+  Date last modified: 12/15/2026
+ */
+
+// Angular dependencies for component initialization, forms, change detection, and page navigation
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,
@@ -9,6 +17,7 @@ import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
 
+// Defines the structure of user account records used by the admin user control page
 interface ControlUser {
   _id: string;
   firstN: string;
@@ -22,6 +31,7 @@ interface ControlUser {
   qualifications?: string;
 }
 
+// Connnects to HTML and CSS pages and Angular dependencies
 @Component({
   selector: 'app-user-control-page',
   standalone: true,
@@ -32,6 +42,7 @@ interface ControlUser {
 
 // Carter: I converted this page from Gandharv's standalone HTML into a real Angular page. Samantha later wired it to the live user data.
 export class UserControlPageComponent implements OnInit {
+  // Angular dependency for manually requesting change detection
   private cdr = inject(ChangeDetectorRef);
 
   users: ControlUser[] = [];
@@ -71,11 +82,12 @@ export class UserControlPageComponent implements OnInit {
     qualifications: '',
     serviceType: 'beauty'
   };
-
+  // Set the browser tab title for the administrator user control page
   constructor() {
     inject(Title).setTitle('Admin - User Control');
   }
 
+  // Retrieve user account records when the component initializes
   ngOnInit(): void {
     void this.loadUsers();
   }
@@ -86,11 +98,12 @@ export class UserControlPageComponent implements OnInit {
     this.errorMessage = '';
 
     try {
+      // Send an authenticated GET request to retrieve user accounts
       const response = await fetch('/api/auth/admin/users', {
         method: 'GET',
         credentials: 'include'
       });
-
+      // Parse the user data returned by the backend
       const result = await response.json();
 
       if (!response.ok) {
@@ -98,10 +111,11 @@ export class UserControlPageComponent implements OnInit {
           result.message || 'Unable to retrieve users.'
         );
       }
-
+      // Store the retrieved user records for display and filtering
       this.users = result;
 
     } catch (error) {
+      // Clear user records if retrieval fails
       this.users = [];
 
       this.errorMessage =
@@ -110,6 +124,7 @@ export class UserControlPageComponent implements OnInit {
           : 'Unable to retrieve users.';
 
     } finally {
+      // Disable the loading state and mark the component for change detection
       this.isLoading = false;
       this.cdr.markForCheck();
     }
@@ -154,10 +169,12 @@ export class UserControlPageComponent implements OnInit {
 
       return `${labels.join(', ')} Provider`;
     }
-
+    // Return the original account type or a default user label
     return user.type || 'User';
   }
 
+  // Retrieve user accounts that match the current search,
+  // service category, and account status filters
   get filteredUsers(): ControlUser[] {
     const searchTerm = this.searchText.trim().toLowerCase();
 
@@ -193,29 +210,35 @@ export class UserControlPageComponent implements OnInit {
     });
   }
 
+  // Update the search text when the administrator enters a search query
   onSearch(event: Event): void {
     this.searchText =
       (event.target as HTMLInputElement).value;
   }
 
+  // Update the selected account or service category filter
   onFilter(event: Event): void {
     this.category =
       (event.target as HTMLSelectElement).value;
   }
 
+  // Update the selected active or deleted account status filter
   onStatusFilter(event: Event): void {
     this.accountStatus =
       (event.target as HTMLSelectElement).value;
   }
 
+  // Select a user account to display its detailed information
   viewDetails(user: ControlUser): void {
     this.selectedUser = user;
   }
 
+  // Clear the selected user to close the account details view
   closeDetails(): void {
     this.selectedUser = null;
   }
 
+  // Toggle the visibility of the account creation form
   toggleCreate(): void {
     this.showCreate = !this.showCreate;
     this.createStatus = '';
@@ -290,31 +313,38 @@ export class UserControlPageComponent implements OnInit {
     };
   }
 
+  // Close the account editing form without submitting changes
   cancelEdit(): void {
     this.editingUser = null;
     this.editError = '';
   }
 
+  // Submit updated account information for the selected user
   async saveEdit(): Promise<void> {
+    // Prevent saving without a selected user or while another save is in progress
     if (!this.editingUser || this.savingEdit) {
       return;
     }
 
+    // Enable the saving state and clear previous editing errors
     this.savingEdit = true;
     this.editError = '';
 
     try {
+      // Construct the request body containing editable personal information
       const body: Record<string, unknown> = {
         firstN: this.editForm.firstN,
         lastN: this.editForm.lastN,
         dob: this.editForm.dob
       };
 
+      // Include professional information only when editing a provider account
       if (this.editingUser.type === 'provider') {
         body['qualifications'] = this.editForm.qualifications;
         body['serviceType'] = [this.editForm.serviceType];
       }
 
+      // Send an authenticated POST request to update the selected account
       const response = await fetch(
         `/api/auth/admin/users/${this.editingUser._id}/edit`,
         {
@@ -325,13 +355,16 @@ export class UserControlPageComponent implements OnInit {
         }
       );
 
+      // Parse the account update response
       const result = await response.json();
 
       if (!response.ok) {
         throw new Error(result.message || 'Unable to update the account.');
       }
 
+      // Display a confirmation message after the account is updated
       this.statusMessage = `Account updated for ${result.user.username}.`;
+      // Close the editing form and retrieve the updated user records
       this.editingUser = null;
       await this.loadUsers();
 
@@ -346,12 +379,16 @@ export class UserControlPageComponent implements OnInit {
     }
   }
 
+  // Request account deactivation and display the results of
+  // associated appointment cancellations and unbookings
   async deleteUser(user: ControlUser): Promise<void> {
     // Prevent duplicate requests and deletion of inactive accounts
     if (this.deletingUserId !== null || !user.active) {
       return;
     }
 
+    // Request administrator confirmation and explain the consequences
+    // of deactivating the selected account
     const confirmed = window.confirm(
       `Are you sure you want to delete ${this.fullName(user)}?\n\n` +
       'This action will:\n' +
@@ -363,15 +400,18 @@ export class UserControlPageComponent implements OnInit {
       'will be preserved.'
     );
 
+    // Stop the deactivation process if the administrator declines
     if (!confirmed) {
       return;
     }
 
+    // Track the account being deactivated and clear previous feedback messages
     this.deletingUserId = user._id;
     this.statusMessage = '';
     this.deleteErrorMessage = '';
 
     try {
+      // Send an authenticated DELETE request to deactivate the selected account
       const response = await fetch(
         `/api/auth/admin/users/${user._id}`,
         {
@@ -380,6 +420,7 @@ export class UserControlPageComponent implements OnInit {
         }
       );
 
+      // Parse the account deactivation response
       const result = await response.json();
 
       if (!response.ok) {

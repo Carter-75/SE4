@@ -1,8 +1,17 @@
+/**
+  File: notifications.component.ts
+  Description: Notificatiosn page functionality
+  Author: Carter Moyer and Samantha Gooden
+  Date last modified: 12/15/2026
+ */
+
+// Angular dependencies for component initialization, forms, change detection, and page navigation
 import { NgForOf, NgIf } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
 
+// Defines the structure of notification records returned by the backend
 interface NotificationItem {
   _id: string;
   kind: string;
@@ -11,6 +20,7 @@ interface NotificationItem {
   timeSent: string;
 }
 
+// Connnects to HTML and CSS pages and Angular dependencies
 @Component({
   selector: 'app-notifications-page',
   standalone: true,
@@ -19,8 +29,8 @@ interface NotificationItem {
 })
 // Carter: I moved notifications onto their own page here.
 export class NotificationsPageComponent implements OnInit {
+  // Angular dependency for change detection
   private cdr = inject(ChangeDetectorRef);
-
   timeZone = 'America/Chicago';
   notifications: NotificationItem[] = [];
 

@@ -1,9 +1,18 @@
+/**
+  File: booking.component.ts
+  Description: Book appointment page functionality
+  Author: Carter Moyer and Samantha Gooden
+  Date last modified: 12/15/2026
+ */
+
+// Angular dependencies for component initialization, forms, change detection, and page navigation
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
 
+// Defines the structure of available appointment slots returned by backend
 interface AppointmentSlot {
   _id: string;
   title?: string;
@@ -19,12 +28,14 @@ interface AppointmentSlot {
   };
 }
 
+// Defines the information used to represent each day in the availability calendar
 interface CalendarDay {
   day: number;
   dateKey: string;
   hasAvailability: boolean;
 }
 
+// Connects to HTML and CSS pages and Angular dependencies
 @Component({
   selector: 'app-booking-page',
   standalone: true,
@@ -32,14 +43,16 @@ interface CalendarDay {
   templateUrl: './booking.component.html',
 })
 export class BookingPageComponent implements OnInit {
+  // Angular dependencies for page navigation and change detection
   private title = inject(Title);
   private cdr = inject(ChangeDetectorRef);
 
+  // Available appointment records and filtered appointment results
   allSlots: AppointmentSlot[] = [];
   filteredSlots: AppointmentSlot[] = [];
 
   isLoadingAppointments = false;
-
+  // Current service, month, date, appointment, and provider search selections
   selectedService = '';
   selectedMonth = '';
   selectedDate = '';
@@ -51,26 +64,31 @@ export class BookingPageComponent implements OnInit {
   calendarDays: CalendarDay[] = [];
   calendarBlanks: number[] = [];
 
+  // Appointment booking progress, feedback, and confirmation information
   isBooking = false;
   bookingStatus = '';
   bookingError = false;
   bookingSummary = '';
   timeZone = 'America/Chicago';
 
+  // Set the browser tab title for the appointment booking page
   constructor() {
     this.title.setTitle('Book an appointment');
   }
 
+  // Initialize the booking page and retrieve appointment availability
   ngOnInit(): void {
     const now = new Date();
-
+    // Initialize the calendar to the current month in YYYY-MM format
     this.selectedMonth =
       `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
 
     this.loadTimeZone();
+    // Retrieve available appointment slots from the backend
     this.loadAppointments();
   }
 
+  // Retrieve the authenticated user's preferred timezone
   private async loadTimeZone(): Promise<void> {
     try {
       const response = await fetch('/api/auth/user', {
@@ -85,12 +103,14 @@ export class BookingPageComponent implements OnInit {
     } catch {
     }
   }
-
+  // Retrieve available appointment slots and update the calendar and appointment list
   async loadAppointments(): Promise<void> {
+    // Enable the loading state and clear previous feedback
     this.isLoadingAppointments = true;
     this.bookingStatus = '';
 
     try {
+      // Request available appointment slots
       const response = await fetch('/api/appointments/available', {
         credentials: 'include',
         cache: 'no-store',
@@ -106,10 +126,14 @@ export class BookingPageComponent implements OnInit {
         throw new Error('The server returned an unexpected appointment response.');
       }
 
+      // Store the retrieved appointment slots
       this.allSlots = result;
+      // Rebuild the calendar and update the filtered appointment list
       this.updateCalendar();
       this.updateFilteredSlots();
+
     } catch (error: unknown) {
+      // Clear appointment data and refresh the calendar if retrieval fails
       this.allSlots = [];
       this.updateCalendar();
       this.updateFilteredSlots();
@@ -124,36 +148,46 @@ export class BookingPageComponent implements OnInit {
     }
   }
 
+  // Update the selected service category and reset previous appointment selections
   onServiceChange(service: string): void {
+    // Store the newly selected service category
     this.selectedService = service;
+    // Clear selections and feedback associated with the previous service
     this.selectedDate = '';
     this.selectedSlotId = '';
     this.selectedSlot = null;
     this.bookingSummary = '';
     this.bookingStatus = '';
 
+    // Rebuild the calendar and appointment list for the selected service
     this.updateCalendar();
     this.updateFilteredSlots();
   }
 
+  // Update the availability calendar when the user selects a different month
   onMonthChange(event: Event): void {
+    // Retrieve the selected month from the HTML input
     const input = event.target as HTMLInputElement;
-
+    // Ignore empty month selections
     if (!input.value) {
       return;
     }
-
+    // Store the selected month
     this.selectedMonth = input.value;
+    // Clear appointment selections associated with the previous month
     this.selectedDate = '';
     this.selectedSlotId = '';
     this.selectedSlot = null;
     this.bookingSummary = '';
 
+    // Rebuild the calendar and filtered appointment list
     this.updateCalendar();
     this.updateFilteredSlots();
   }
 
+  // Generate the availability calendar for the selected service and month
   updateCalendar(): void {
+    // Clear previously generated calendar days and empty cells
     this.calendarDays = [];
     this.calendarBlanks = [];
 
@@ -161,20 +195,26 @@ export class BookingPageComponent implements OnInit {
       return;
     }
 
+    // Extract the numeric year and month from the YYYY-MM selection
     const [year, month] = this.selectedMonth.split('-').map(Number);
-
+    // Determine the weekday on which the selected month begins
     const firstDay = new Date(year, month - 1, 1).getDay();
+    // Determine the total number of days in the selected month
     const numberOfDays = new Date(year, month, 0).getDate();
 
+    // Generate empty cells to align the first day with the correct weekday
     this.calendarBlanks = Array.from(
       { length: firstDay },
       (_, index) => index
     );
 
     for (let day = 1; day <= numberOfDays; day++) {
+      // Format the calendar date as YYYY-MM-DD for appointment comparisons
       const dateKey =
         `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 
+      // Determine whether the day contains at least one future appointment
+      // matching the selected service and provider search criteria
       const hasAvailability = this.allSlots.some((slot) => {
         return (
           slot.category?.toLowerCase() === this.selectedService &&
@@ -184,6 +224,7 @@ export class BookingPageComponent implements OnInit {
         );
       });
 
+      // Add the generated calendar day and its availability status
       this.calendarDays.push({
         day,
         dateKey,
@@ -192,6 +233,7 @@ export class BookingPageComponent implements OnInit {
     }
   }
 
+  // Filter available appointment slots using the current booking selections
   updateFilteredSlots(): void {
     this.filteredSlots = this.allSlots.filter((slot) => {
       const matchesService =
@@ -215,6 +257,7 @@ export class BookingPageComponent implements OnInit {
       );
     });
 
+    // Clear the selected appointment if it no longer matches the filtered results
     if (
       this.selectedSlotId &&
       !this.filteredSlots.some(
@@ -227,7 +270,7 @@ export class BookingPageComponent implements OnInit {
     }
   }
 
-
+  // Update the selected calendar date and display its available appointment slots
   selectDate(dateKey: string): void {
     this.selectedDate = dateKey;
     this.selectedSlotId = '';
@@ -238,6 +281,7 @@ export class BookingPageComponent implements OnInit {
     this.updateFilteredSlots();
   }
 
+  // Store the selected appointment slot and generate its booking summary
   selectSlot(slot: AppointmentSlot): void {
     this.selectedSlot = slot;
     this.selectedSlotId = slot._id;
@@ -253,16 +297,19 @@ export class BookingPageComponent implements OnInit {
     this.bookingStatus = '';
   }
 
+  // Submit a booking request for the currently selected appointment
   async bookAppointment(): Promise<void> {
     if (!this.selectedSlotId || this.isBooking) {
       return;
     }
 
+    // Enable the booking state, clear previous errors, and display progress
     this.isBooking = true;
     this.bookingError = false;
     this.bookingStatus = 'Confirming your appointment...';
 
     try {
+      // Send an authenticated POST request to book the selected appointment
       const response = await fetch(
         `/api/appointments/${this.selectedSlotId}/book`,
         {
@@ -274,6 +321,7 @@ export class BookingPageComponent implements OnInit {
         }
       );
 
+      // Parse the backend booking response
       const result = await response.json();
 
       if (!response.ok) {
@@ -310,6 +358,7 @@ export class BookingPageComponent implements OnInit {
     }
   }
 
+  // Convert an appointment timestamp into a YYYY-MM-DD date using the configured timezone
   getDateKey(dateValue: string): string {
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: this.timeZone,
@@ -325,6 +374,7 @@ export class BookingPageComponent implements OnInit {
     return `${values['year']}-${values['month']}-${values['day']}`;
   }
 
+  // Format an appointment timestamp into a readable time using the user's timezone
   formatTime(dateValue: string): string {
     return new Date(dateValue).toLocaleTimeString('en-US', {
       timeZone: this.timeZone,
@@ -333,6 +383,7 @@ export class BookingPageComponent implements OnInit {
     });
   }
 
+  // Update the provider search criteria when the user changes the search input
   onProviderSearch(event: Event): void {
     this.providerSearch = (event.target as HTMLInputElement).value;
 
@@ -340,6 +391,7 @@ export class BookingPageComponent implements OnInit {
     this.updateFilteredSlots();
   }
 
+  // Determine whether an appointment's provider matches the current search criteria
   private matchesProviderSearch(slot: AppointmentSlot): boolean {
     const search = this.providerSearch.trim().toLowerCase();
 

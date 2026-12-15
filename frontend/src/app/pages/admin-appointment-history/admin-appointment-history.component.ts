@@ -1,3 +1,10 @@
+/**
+  File: admin-appointment-history.component.ts
+  Description: Appointment History page functionality.
+  Author: Carter Moyer and Samantha Gooden
+  Date last modified: 12/15/2026
+ */
+
 import { CommonModule } from '@angular/common';
 import {
     ChangeDetectorRef,
@@ -8,6 +15,7 @@ import {
 import { Title } from '@angular/platform-browser';
 import { BackButtonComponent } from '../../components/back-button/back-button.component';
 
+// User information associated with an appointment
 interface ReportUser {
     _id: string;
     firstN?: string;
@@ -15,6 +23,7 @@ interface ReportUser {
     username?: string;
 }
 
+// Appointment information
 interface ApiAppointment {
     _id: string;
     category: string;
@@ -23,6 +32,7 @@ interface ApiAppointment {
     provider: ReportUser | null;
 }
 
+// Appointment information needed for reports
 interface ReportAppointment {
     id: string;
     serviceName: string;
@@ -31,22 +41,28 @@ interface ReportAppointment {
     providerName: string;
     providerId: string | null;
 }
+
+// Information about customer registration
 interface ApiCustomer {
     _id: string;
     createdAt?: string | null;
 }
 
+// Customer information needed for the reports
 interface ReportCustomer {
     id: string;
     createdDate: string;
 }
 
+// Represents a specified time period and stores appointment information from that period
 interface AppointmentGroup {
     from: string;
     to: string;
     label: string;
     appointments: ReportAppointment[];
 }
+
+// Values used for graph bars
 interface GraphBar {
     group: AppointmentGroup;
     count: number;
@@ -57,11 +73,13 @@ interface GraphBar {
     labelX: number;
 }
 
+// Information for Y axis values
 interface GraphTick {
     value: number;
     y: number;
 }
 
+// Connecting HTML CSS and Angular files and components
 @Component({
     selector: 'app-admin-appointment-history-page',
     standalone: true,
@@ -69,9 +87,13 @@ interface GraphTick {
     templateUrl: './admin-appointment-history.component.html',
     styleUrl: './admin-appointment-history.component.css',
 })
+
 export class AdminAppointmentHistoryPageComponent implements OnInit {
+
+    // Request Angular change detection after asynchronous data updates
     private cdr = inject(ChangeDetectorRef);
 
+    // Default timezone used until the user preference is loaded
     timeZone = 'America/Chicago';
 
     // Appointment data
@@ -124,13 +146,16 @@ export class AdminAppointmentHistoryPageComponent implements OnInit {
     loadError = '';
     errorMessage = '';
 
+    // Set the browser tab title for the appointment history page
     constructor() {
         inject(Title).setTitle('Admin - Appointment History');
     }
 
+    // Initialize the date range, load report data, and generate the initial report
     async ngOnInit(): Promise<void> {
         this.setDateRange(7);
 
+        // Fetch timezone and customer/appointment data
         await Promise.all([
             this.loadTimeZone(),
             this.loadAppointments(),
@@ -139,6 +164,7 @@ export class AdminAppointmentHistoryPageComponent implements OnInit {
 
         this.isLoading = false;
 
+        // Generate the report if appointment data loaded successfully
         if (!this.loadError) {
             this.generateReport();
         }
@@ -146,7 +172,8 @@ export class AdminAppointmentHistoryPageComponent implements OnInit {
         this.cdr.markForCheck();
     }
 
-private async loadTimeZone(): Promise<void> {
+    // Retrieve the signed-in administrator timezone, or using default 
+    private async loadTimeZone(): Promise<void> {
         try {
             const response = await fetch('/api/auth/user', {
                 credentials: 'include'
@@ -160,11 +187,13 @@ private async loadTimeZone(): Promise<void> {
         }
     }
 
+    // Retrieve appointment records
     async loadAppointments(): Promise<void> {
         this.isLoading = true;
         this.loadError = '';
 
         try {
+            // Include session cookies so the backend can authenticate the request
             const response = await fetch('/api/appointments/admin/reports', {
                 credentials: 'include'
             });
@@ -175,10 +204,12 @@ private async loadTimeZone(): Promise<void> {
 
             const data: ApiAppointment[] = await response.json();
 
+            // Ensure the API returned an array before processing the records
             if (!Array.isArray(data)) {
                 throw new Error('Invalid appointment response.');
             }
 
+            // Storing the data needed for the reports to be used by the ReportAppointment interface
             this.appointments = data.map(appointment => ({
                 id: appointment._id,
                 serviceName: (appointment.category || '').trim().toLowerCase(),
@@ -191,6 +222,7 @@ private async loadTimeZone(): Promise<void> {
         } catch (error) {
             console.error('Error loading appointment reports:', error);
 
+            // Prevent outdated appointment data from being displayed if API request fails
             this.appointments = [];
             this.loadError = 'Unable to load appointment reports.';
 
@@ -198,6 +230,8 @@ private async loadTimeZone(): Promise<void> {
             this.cdr.markForCheck();
         }
     }
+
+    // Retrieve customer registration records for New Customers statistic
     async loadCustomers(): Promise<void> {
         this.customersLoaded = false;
         this.customerLoadError = '';
@@ -222,6 +256,7 @@ private async loadTimeZone(): Promise<void> {
                 throw new Error('Invalid customer response.');
             }
 
+            // Discard records without an ID or valid registration date
             this.customers = data
                 .filter(customer =>
                     customer._id &&
@@ -235,6 +270,7 @@ private async loadTimeZone(): Promise<void> {
                     )
                 }));
 
+            // Allow the data to be used in the summary calculation
             this.customersLoaded = true;
 
         } catch (error) {
@@ -251,6 +287,8 @@ private async loadTimeZone(): Promise<void> {
             this.cdr.markForCheck();
         }
     }
+
+    // Combine first and last name for display, otherwise show username
     private getUserName(user: ReportUser | null): string {
         if (!user) {
             return '';
@@ -261,6 +299,8 @@ private async loadTimeZone(): Promise<void> {
             .join(' ')
             .trim() || user.username || '';
     }
+
+    // Convert a timestamp to YYYY-MM-DD using the current timezone
     private formatDate(date: Date): string {
         const parts = new Intl.DateTimeFormat('en-US', {
             timeZone: this.timeZone,
@@ -273,16 +313,22 @@ private async loadTimeZone(): Promise<void> {
         const month = parts.find(part => part.type === 'month')?.value;
         const day = parts.find(part => part.type === 'day')?.value;
 
+        // Use a string to allow it to be sorted
         return `${year}-${month}-${day}`;
     }
+
+    // Convert date to MM/DD/YYYY for display
     displayDate(date: string): string {
         const [year, month, day] = date.split('-');
 
         return `${month}/${day}/${year}`;
     }
+
+    // Sets the date range based on current date and selected number of days
     setDateRange(days: number): void {
         const today = this.formatDate(new Date());
 
+        // Use UTC calender arithmetic to account for daylight savings time shifts
         const firstDay = new Date(today + 'T12:00:00Z');
 
         firstDay.setUTCDate(
@@ -321,35 +367,45 @@ private async loadTimeZone(): Promise<void> {
                 return 'Appointment Year';
         }
     }
+
+    // Uodate the selected start date from the data input
     onStartDateChange(event: Event): void {
         this.startDate = (event.target as HTMLInputElement).value;
     }
 
+    // Update the selected end date from the data input
     onEndDateChange(event: Event): void {
         this.endDate = (event.target as HTMLInputElement).value;
     }
+
+    // Update based on selected service
     onServiceChange(event: Event): void {
         this.serviceFilter =
             (event.target as HTMLSelectElement).value.toLowerCase();
     }
+    // Store the name in the search bar
     onUserSearchChange(event: Event): void {
         this.userSearch =
             (event.target as HTMLInputElement).value;
     }
 
+    // Return appointments matching the selected options for service, date, and name
     private filterAppointments(): ReportAppointment[] {
         const searchTerm = this.userSearch.trim().toLowerCase();
 
         return this.appointments.filter(appointment => {
 
+            // Match the selected service 
             const matchesService =
                 this.serviceFilter === 'all' ||
                 appointment.serviceName === this.serviceFilter;
 
+            // Match based on date range including the selected dates
             const matchesDate =
                 appointment.date >= this.startDate &&
                 appointment.date <= this.endDate;
 
+            // Match based on names 
             const matchesUser =
                 searchTerm === '' ||
                 appointment.customerName.toLowerCase().includes(searchTerm) ||
@@ -358,6 +414,9 @@ private async loadTimeZone(): Promise<void> {
             return matchesService && matchesDate && matchesUser;
         });
     }
+
+    // Add or subtract calendar days using UTC date arithmetic 
+    // Used when calculating boundaries of calendar periods
     private addDays(date: string, days: number): string {
         const result = new Date(date + 'T12:00:00Z');
 
@@ -365,7 +424,7 @@ private async loadTimeZone(): Promise<void> {
 
         return result.toISOString().slice(0, 10);
     }
-    
+
     // Group appointments into actual calendar periods.
     private groupAppointments(
         appointments: ReportAppointment[]
@@ -540,8 +599,10 @@ private async loadTimeZone(): Promise<void> {
         return groups;
     }
 
+    // Count distinct customer accounts created during the selected date range
     private countNewCustomers(): number | null {
         if (!this.customersLoaded) {
+            // Return null if data is not loaded
             return null;
         }
 
@@ -551,12 +612,15 @@ private async loadTimeZone(): Promise<void> {
                 customer.createdDate <= this.endDate
         );
 
+        // Filter out duplicate customers using their ID 
         const uniqueCustomerIds = new Set(
             matchingCustomers.map(customer => customer.id)
         );
 
         return uniqueCustomerIds.size;
     }
+
+    // Count distinct service providers associated with filtered appointments
     private countServiceProviders(): number {
         const uniqueProviderIds = new Set(
             this.filteredAppointments
@@ -566,27 +630,33 @@ private async loadTimeZone(): Promise<void> {
 
         return uniqueProviderIds.size;
     }
+    // Use the filters to generate the report statistics, calendar groups, and graph
     generateReport(): void {
 
+        // Wait for data to load before generating
         if (this.isLoading || this.loadError) {
             return;
         }
 
+        // Clear previous validation errors and hide outdated tooltip
         this.errorMessage = '';
         this.hideTooltip();
 
+        // Require both date boundaries before generating
         if (!this.startDate || !this.endDate) {
             this.errorMessage =
                 'Please select both a start date and an end date.';
             return;
         }
 
+        // Don't allow start date after the end date
         if (this.startDate > this.endDate) {
             this.errorMessage =
                 'The start date cannot be after the end date.';
             return;
         }
 
+        // Apply the selected filters and calculate the report values
         this.filteredAppointments = this.filterAppointments();
 
         this.totalAppointments =
@@ -595,6 +665,7 @@ private async loadTimeZone(): Promise<void> {
         this.newCustomerCount = this.countNewCustomers();
         this.providerCount = this.countServiceProviders();
 
+        // Format the date range for the heading
         this.reportRange =
             `${this.displayDate(this.startDate)} - ` +
             `${this.displayDate(this.endDate)}`;
@@ -604,11 +675,16 @@ private async loadTimeZone(): Promise<void> {
         );
         this.buildGraph();
     }
+
+    // Calculate SVG graph coordinates and axis ticks from the grouped appointments
     private buildGraph(): void {
+
+        // Reset graph values
         this.graphBars = [];
         this.graphTicks = [];
         this.rotateLabels = false;
 
+        // Do not generate if no matching appointments
         if (
             this.groups.length === 0 ||
             this.totalAppointments === 0
@@ -616,6 +692,7 @@ private async loadTimeZone(): Promise<void> {
             return;
         }
 
+        // Calculate the available graph area from the chart boundaries
         const chartWidth =
             this.chartRight - this.chartLeft;
 
@@ -659,9 +736,11 @@ private async loadTimeZone(): Promise<void> {
 
             const count = group.appointments.length;
 
+            // Scale each bar height relative to the maximum Y-axis value
             const height =
                 (count / maxValue) * chartHeight;
 
+            // Center the bar within its calendar group 
             const x =
                 this.chartLeft +
                 index * groupWidth +
@@ -680,11 +759,13 @@ private async loadTimeZone(): Promise<void> {
             };
         });
     }
+
+    // Populate and display the tooltip for the selected graph bar
     showTooltip(
         event: MouseEvent,
         group: AppointmentGroup
     ): void {
-
+        // Do not display tooltip for empty calendar group0
         if (group.appointments.length === 0) {
             this.hideTooltip();
             return;
@@ -722,14 +803,18 @@ private async loadTimeZone(): Promise<void> {
 
         this.moveTooltip(event);
     }
+
+    // Position the tooltip near the cursor while keeping it within the viewport 
     moveTooltip(event: MouseEvent): void {
         const offset = 14;
 
         const tooltip = document.getElementById('graphTooltip');
 
+        // Use meaured tooltip dimensions or fallback sizes
         const tooltipWidth = tooltip?.offsetWidth || 260;
         const tooltipHeight = tooltip?.offsetHeight || 180;
 
+        // Calculate the maximum coordinates with an eight-pixel viewport margin
         const maxX = Math.max(
             8,
             window.innerWidth - tooltipWidth - 8
@@ -740,6 +825,7 @@ private async loadTimeZone(): Promise<void> {
             window.innerHeight - tooltipHeight - 8
         );
 
+        // Clamp the cursor-relative position to the available viewport space
         this.tooltipX = Math.max(
             8,
             Math.min(event.clientX + offset, maxX)
@@ -750,6 +836,7 @@ private async loadTimeZone(): Promise<void> {
             Math.min(event.clientY + offset, maxY)
         );
     }
+    // Hide the graph tooltip when it is no longer needed 
     hideTooltip(): void {
         this.tooltipVisible = false;
     }
