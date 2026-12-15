@@ -1,3 +1,9 @@
+/*
+ * @file The model for user documents. Describes the fields for a user.
+ * @author Charlie Vehige and Carter Moyer
+ * Date last modified: 12/15/2026
+ */
+
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
@@ -59,14 +65,17 @@ const userSchema = new mongoose.Schema({
     trim: true,
     default: []
   },
-  // Carter: The user's timezone. Defaults to America/Chicago, which is what the whole app used before this setting existed.
-  timezone: {
+  
+  timezone: { // Carter: The user's timezone. Defaults to America/Chicago, which is what the whole app used before this setting existed.
     type: String,
     trim: true,
     default: 'America/Chicago'
   }
 });
 
+/*
+ * Hashes the user's password.
+ */
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password') || !this.password) {
     return next();
@@ -81,6 +90,9 @@ userSchema.pre('save', async function (next) {
   }
 });
 
+/*
+ * Compares the provided password with the user's password.
+ */
 userSchema.methods.comparePassword = async function (candidatePassword) {
   if (!this.password) return false;
   return bcrypt.compare(candidatePassword, this.password);
