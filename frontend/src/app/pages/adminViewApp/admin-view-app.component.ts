@@ -1,3 +1,8 @@
+/*
+ * @file Adds functionality to the Appointment Hub page.
+ * @author Samantha Gooden and Carter Moyer
+ * Date last modified: 12/15/2026
+ */
 
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';

@@ -1,3 +1,9 @@
+/*
+ * @file Adds functionality to the Set Availability page.
+ * @author Samantha Gooden and Carter Moyer
+ * Date last modified: 12/15/2026
+ */
+
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';

@@ -1,3 +1,9 @@
+/*
+ * @file Adds functionality to the customer View Appointments page.
+ * @author Carter Moyer
+ * Date last modified: 12/15/2026
+ */
+
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';

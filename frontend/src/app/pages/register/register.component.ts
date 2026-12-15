@@ -1,3 +1,9 @@
+/*
+ * @file Adds functionality to the Register page.
+ * @author Samantha Gooden and Carter Moyer
+ * Date last modified: 12/15/2026
+ */
+
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';

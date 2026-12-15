@@ -1,3 +1,9 @@
+/*
+ * @file Adds functionality to the Notifications page.
+ * @author Carter Moyer and Gandharv Eadara
+ * Date last modified: 12/15/2026
+ */
+
 import { NgForOf, NgIf } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';

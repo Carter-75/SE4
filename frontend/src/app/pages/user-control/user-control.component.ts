@@ -1,3 +1,9 @@
+/*
+ * @file Adds functionality to the User Control page.
+ * @author Samantha Gooden and Carter Moyer
+ * Date last modified: 12/15/2026
+ */
+
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectorRef,
