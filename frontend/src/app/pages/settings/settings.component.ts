@@ -1,3 +1,9 @@
+/*
+ * @file Adds functionality to the Settings page.
+ * @author Samantha Gooden, Carter Moyer, Gandharv Eadara, and Charlie Vehige
+ * Date last modified: 12/15/2026
+ */
+
 import { CommonModule } from '@angular/common';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -184,7 +190,9 @@ export class SettingsPageComponent implements OnInit {
     }
   }
 
-  // Sends a notification to administrators when a user requests account deletion
+  /*
+   * Sends a notification to administrators when a user requests account deletion.
+   */
   async requestDeletion() : Promise<void> {
     // Ask user to confirm the account deletion request
     if(!confirm('Are you sure you want to request that your account be deleted?')) {
