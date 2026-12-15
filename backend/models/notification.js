@@ -1,3 +1,9 @@
+/*
+ * @file The model for notification documents. Describes the fields for a notification.
+ * @author Charlie Vehige
+ * Date last modified: 12/15/2026
+ */
+
 const mongoose = require('mongoose');
 
 const notificationSchema = new mongoose.Schema({
@@ -10,7 +16,6 @@ const notificationSchema = new mongoose.Schema({
   provider: { // Service provider the notification is sent to
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User', // Reference to the User model
-
   },
   appointment: { // Appointment the notification is associated with
     type: mongoose.Schema.Types.ObjectId,
