@@ -1,3 +1,8 @@
+/*
+ * @file Checks that a user is authenticated and the user type is customer.
+ * @author Samantha Gooden
+ * Date last modified: 12/15/2026
+ */
 
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';

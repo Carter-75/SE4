@@ -1,3 +1,9 @@
+/*
+ * @file Adds functionality to the back button.
+ * @author Carter Moyer
+ * Date last modified: 12/15/2026
+ */
+
 import { Location } from '@angular/common';
 import { Component, inject, Input } from '@angular/core';
 import { Router } from '@angular/router';

@@ -1,3 +1,8 @@
+/*
+ * @file Adds functionality to the Customer Dashboard.
+ * @author Samantha Gooden
+ * Date last modified: 12/15/2026
+ */
 
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { Title } from '@angular/platform-browser';

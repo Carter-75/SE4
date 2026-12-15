@@ -1,6 +1,6 @@
 /*
  * @file Adds functionality to the Notifications page.
- * @author Carter Moyer and Gandharv Eadara
+ * @author Carter Moyer, Gandharv Eadara, and Charlie Vehige
  * Date last modified: 12/15/2026
  */
 

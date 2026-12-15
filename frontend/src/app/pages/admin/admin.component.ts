@@ -1,3 +1,8 @@
+/*
+ * @file Adds functionality to the Admin Dashboard page.
+ * @author Samantha Gooden
+ * Date last modified: 12/15/2026
+ */
 
 import {
     Component,

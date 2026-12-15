@@ -1,3 +1,8 @@
+/*
+ * @file Adds functionality to the Service Provider Dashboard.
+ * @author Samantha Gooden and Carter Moyer
+ * Date last modified: 12/15/2026
+ */
 
 import {
   Component,
