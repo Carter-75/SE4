@@ -1,3 +1,9 @@
+/*
+ * @file Backend endpoints for appointment related frontend functionalities.
+ * @author Samantha Gooden and Carter Moyer
+ * Date last modified: 12/15/2026
+ */
+
 const express = require('express');
 const router = express.Router();
 const Appointment = require('../models/appointment');

@@ -1,6 +1,6 @@
 /*
- * @file 
- * @author Carter Moyer, Samantha Gooden, and Charlie Vehige
+ * @file Backend endpoints for authentication and user related frontend functionalities.
+ * @author Samantha Gooden, Carter Moyer, and Charlie Vehige
  * Date last modified: 12/15/2026
  */
 

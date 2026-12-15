@@ -1,3 +1,9 @@
+/*
+ * @file Backend endpoints for notification related frontend functionalities.
+ * @author Samantha Gooden and Carter Moyer
+ * Date last modified: 12/15/2026
+ */
+
 const express = require('express');
 const router = express.Router();
 const Notification = require('../models/notification');
